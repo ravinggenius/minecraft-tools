@@ -174,6 +174,7 @@ export default async function PageSearchResultsNormalized({
 									}
 								: undefined,
 							{
+								id: "version-ranges",
 								key: t("version-ranges.label"),
 								value: editionWrappedRangeText(
 									t,
@@ -182,6 +183,7 @@ export default async function PageSearchResultsNormalized({
 								)
 							},
 							{
+								id: "cycle-ranges",
 								key: t("cycle-ranges.label"),
 								value: editionWrappedRangeText(
 									t,
@@ -196,6 +198,7 @@ export default async function PageSearchResultsNormalized({
 								)
 							},
 							{
+								id: "cycles-count",
 								key: t("cycles-count.label"),
 								value: t("cycles-count.value", {
 									count: itemRelease.cyclesCount

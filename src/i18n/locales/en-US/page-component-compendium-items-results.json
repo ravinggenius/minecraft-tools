@@ -93,12 +93,12 @@
     "value_no": "N"
   },
   "version-ranges": {
-    "label": "Versions",
+    "label": "Version range",
     "value": "{{range}}",
     "value_editioned": "{{range}} ($t(domains:release.edition.name, { \"context\": \"{{edition}}\" }))"
   },
   "cycle-ranges": {
-    "label": "Cycles",
+    "label": "Cycle range",
     "value": "{{range}}",
     "value_editioned": "{{range}} ($t(domains:release.edition.name, { \"context\": \"{{edition}}\" }))"
   }

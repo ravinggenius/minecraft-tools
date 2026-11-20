@@ -256,12 +256,14 @@ export default async function Page({
 									}
 								: undefined,
 							{
+								id: "version-ranges",
 								key: tResults("version-ranges.label"),
 								value: editionWrappedRangeText(
 									item.versionRanges
 								)
 							},
 							{
+								id: "cycle-ranges",
 								key: tResults("cycle-ranges.label"),
 								value: editionWrappedCycleRangeText(
 									item.cycleRanges
@@ -274,6 +276,7 @@ export default async function Page({
 								)
 							},
 							{
+								id: "cycles-count",
 								key: tResults("cycles-count.label"),
 								value: tResults("cycles-count.value", {
 									count: item.cyclesCount

@@ -282,15 +282,9 @@ export const searchNormalized = async ({
 			? sql.or([
 					sql.fragment`identifier LIKE ANY(${sql.array(includeText, "citext")})`,
 					sql.fragment`variant LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`(colors ->> 'bedrock') LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`(colors ->> 'java') LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`(colors ->> 'both') LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`(rarities ->> 'bedrock') LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`(rarities ->> 'java') LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`(rarities ->> 'both') LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`(translation_keys ->> 'bedrock') LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`(translation_keys ->> 'java') LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`(translation_keys ->> 'both') LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`color LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`rarity LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`translation_key LIKE ANY(${sql.array(includeText, "citext")})`,
 					sql.fragment`editions::citext LIKE ANY(${sql.array(includeText, "citext")})`,
 					sql.fragment`
 						EXISTS (
@@ -298,63 +292,39 @@ export const searchNormalized = async ({
 							FROM jsonb_array_elements_text(cycle_names) AS cycle_name
 							WHERE cycle_name::citext LIKE ANY(${sql.array(includeText, "citext")})
 						)
+					`,
+					sql.fragment`
+						EXISTS (
+							SELECT TRUE
+							FROM jsonb_array_elements_text(versions) AS release_version
+							WHERE release_version::citext LIKE ANY(${sql.array(includeText, "citext")})
+						)
 					`
 				])
 			: undefined,
 		include.color
-			? sql.or([
-					sql.fragment`(colors ->> 'bedrock') LIKE ANY(${sql.array(
-						include.color.map((color) => `%${color}%`),
-						"citext"
-					)})`,
-					sql.fragment`(colors ->> 'java') LIKE ANY(${sql.array(
-						include.color.map((color) => `%${color}%`),
-						"citext"
-					)})`,
-					sql.fragment`(colors ->> 'both') LIKE ANY(${sql.array(
-						include.color.map((color) => `%${color}%`),
-						"citext"
-					)})`
-				])
+			? sql.fragment`color LIKE ANY(${sql.array(
+					include.color.map((color) => `%${color}%`),
+					"citext"
+				)})`
 			: undefined,
 		include.rarity
-			? sql.or([
-					sql.fragment`(rarities ->> 'bedrock') LIKE ANY(${sql.array(
-						include.rarity.map((rarity) => `%${rarity}%`),
-						"citext"
-					)})`,
-					sql.fragment`(rarities ->> 'java') LIKE ANY(${sql.array(
-						include.rarity.map((rarity) => `%${rarity}%`),
-						"citext"
-					)})`,
-					sql.fragment`(rarities ->> 'both') LIKE ANY(${sql.array(
-						include.rarity.map((rarity) => `%${rarity}%`),
-						"citext"
-					)})`
-				])
+			? sql.fragment`rarity LIKE ANY(${sql.array(
+					include.rarity.map((rarity) => `%${rarity}%`),
+					"citext"
+				)})`
 			: undefined,
 		include.stackSize
-			? sql.or([
-					sql.fragment`(stack_sizes ->> 'bedrock')::integer = ANY(${sql.array(include.stackSize, "int4")})`,
-					sql.fragment`(stack_sizes ->> 'java')::integer = ANY(${sql.array(include.stackSize, "int4")})`,
-					sql.fragment`(stack_sizes ->> 'both')::integer = ANY(${sql.array(include.stackSize, "int4")})`
-				])
+			? sql.fragment`stack_size = ANY(${sql.array(
+					include.stackSize,
+					"int4"
+				)})`
 			: undefined,
 		include.translationKey
-			? sql.or([
-					sql.fragment`(translation_keys ->> 'bedrock') LIKE ANY(${sql.array(
-						include.translationKey.map((key) => `%${key}%`),
-						"citext"
-					)})`,
-					sql.fragment`(translation_keys ->> 'java') LIKE ANY(${sql.array(
-						include.translationKey.map((key) => `%${key}%`),
-						"citext"
-					)})`,
-					sql.fragment`(translation_keys ->> 'both') LIKE ANY(${sql.array(
-						include.translationKey.map((key) => `%${key}%`),
-						"citext"
-					)})`
-				])
+			? sql.fragment`translation_key LIKE ANY(${sql.array(
+					include.translationKey.map((key) => `%${key}%`),
+					"citext"
+				)})`
 			: undefined,
 		include.edition
 			? sql.fragment`
@@ -421,15 +391,17 @@ export const searchNormalized = async ({
 			identifier,
 			variant,
 			is_variant,
-			colors,
-			rarities,
-			stack_sizes,
-			translation_keys,
+			color,
+			rarity,
+			stack_size,
+			translation_key,
 			editions,
+			version_ranges,
+			cycle_ranges,
 			cycles_count,
 			cycle_names,
 			releases_count,
-			releases,
+			versions,
 			first_production_released_on,
 			is_available_for_tools
 		FROM

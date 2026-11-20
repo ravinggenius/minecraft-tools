@@ -5,6 +5,10 @@ import BreadcrumbTrailPortal from "@/components/BreadcrumbTrail/BreadcrumbTrailP
 import { Pagination } from "@/components/Pagination/Pagination";
 import SearchForm from "@/components/SearchForm/SearchForm";
 import * as itemReleaseModel from "@/domains/item-release/model";
+import {
+	FlattenedItemRelease,
+	NormalizedItemRelease
+} from "@/domains/item-release/schema";
 import { loadPageTranslations } from "@/i18n/server";
 import { enforceAuthorization } from "@/library/authorization";
 import { buildBreadcrumbsWithPrefix } from "@/library/breadcrumbs";
@@ -17,6 +21,7 @@ import {
 import styles from "./page.module.scss";
 import { QUERY } from "./schema";
 import PageSearchResultsFlattened from "./search-results-flattened";
+import PageSearchResultsNormalized from "./search-results-normalized";
 
 export const generateMetadata = async ({
 	params
@@ -59,7 +64,9 @@ export default async function Page({
 		}
 	);
 
-	const itemReleases = await itemReleaseModel.searchFlattened(query);
+	const itemReleases = query.expand
+		? await itemReleaseModel.searchFlattened(query)
+		: await itemReleaseModel.searchNormalized(query);
 
 	return (
 		<>
@@ -75,15 +82,28 @@ export default async function Page({
 					{t("new-cta")}
 				</Anchor>
 
-				<SearchForm {...{ query }} className={styles.form} hideExpand />
+				<SearchForm {...{ query }} className={styles.form} />
 
-				<PageSearchResultsFlattened
-					{...{ locale }}
-					className={styles.results}
-					editHrefPrefix={`/${locale}/command/item-releases`}
-					itemReleases={itemReleases.data}
-					view={query.view}
-				/>
+				{query.expand ? (
+					<PageSearchResultsFlattened
+						{...{ locale }}
+						className={styles.results}
+						editHrefPrefix={`/${locale}/command/item-releases`}
+						itemReleases={
+							itemReleases.data as Array<FlattenedItemRelease>
+						}
+						view={query.view}
+					/>
+				) : (
+					<PageSearchResultsNormalized
+						{...{ locale }}
+						className={styles.results}
+						itemReleases={
+							itemReleases.data as Array<NormalizedItemRelease>
+						}
+						view={query.view}
+					/>
+				)}
 
 				<Pagination
 					{...{ locale, query }}

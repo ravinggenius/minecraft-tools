@@ -114,6 +114,18 @@ const EDITION_WRAPPED = <T>(schema: ZodType<T>): ZodType<EditionWrapped<T>> =>
 		})
 	]);
 
+export const RELEASE_RANGE = z.object({
+	from: z.string(),
+	to: z.string()
+});
+
+export type ReleaseRange = z.infer<typeof RELEASE_RANGE>;
+
+// A single abstract item (items.id) and the release data for all item releases
+// that refer to it.
+//
+// Item details come from the item itself. Release data is aggregated across its
+// item releases and shown as a range per edition.
 export const NORMALIZED_ITEM_RELEASE = ITEM_IDENTITY.pick({
 	identifier: true,
 	variant: true,
@@ -121,22 +133,17 @@ export const NORMALIZED_ITEM_RELEASE = ITEM_IDENTITY.pick({
 }).extend({
 	id: ITEM.shape.id,
 	itemId: ITEM.shape.id,
-	colors: EDITION_WRAPPED(ITEM_COLOR.shape.identifier).nullish(),
-	rarities: EDITION_WRAPPED(ITEM_RARITY.shape.identifier),
-	stackSizes: EDITION_WRAPPED(ITEM_STACK_SIZE.shape.identifier),
-	translationKeys: EDITION_WRAPPED(
-		ITEM_TRANSLATION_KEY.shape.identifier
-	).nullish(),
+	color: ITEM_COLOR.shape.identifier.nullish(),
+	rarity: ITEM_RARITY.shape.identifier,
+	stackSize: ITEM_STACK_SIZE.shape.identifier,
+	translationKey: ITEM_TRANSLATION_KEY.shape.identifier.nullish(),
 	editions: z.array(EDITION),
+	versionRanges: EDITION_WRAPPED(RELEASE_RANGE).nullish(),
+	cycleRanges: EDITION_WRAPPED(RELEASE_RANGE).nullish(),
 	cyclesCount: z.int().nonnegative(),
-	cycleNames: z.array(RELEASE_CYCLE.shape.name),
+	cycleNames: z.array(RELEASE_CYCLE.shape.name).nullish(),
 	releasesCount: z.int().nonnegative(),
-	releases: z.array(
-		RELEASE.pick({
-			edition: true,
-			version: true
-		})
-	),
+	versions: z.array(RELEASE.shape.version),
 	firstProductionReleasedOn:
 		PLATFORM_RELEASE.shape.productionReleasedOn.nullish(),
 	isAvailableForTools: RELEASE.shape.isAvailableForTools

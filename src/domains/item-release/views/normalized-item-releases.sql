@@ -1,131 +1,180 @@
+-- One row per abstract item (items.id).
+--
+-- Item details come from the item itself. Release data is aggregated across
+-- all item releases for that item and shown as a range per edition.
 CREATE VIEW public.normalized_item_releases AS
-SELECT
-	item_id AS id,
-	item_id,
-	identifier,
-	variant,
-	is_variant,
-	nullif(
-		jsonb_strip_nulls(
-			CASE
-				WHEN count(DISTINCT color) = 1
-				AND count(DISTINCT edition) > 1 THEN jsonb_object_agg('both', color)
-				ELSE jsonb_object_agg(edition, color)
-			END
-		),
-		'{}'::JSONB
-	) AS colors,
-	nullif(
-		jsonb_strip_nulls(
-			CASE
-				WHEN count(DISTINCT rarity) = 1
-				AND count(DISTINCT edition) > 1 THEN jsonb_object_agg('both', rarity)
-				ELSE jsonb_object_agg(edition, rarity)
-			END
-		),
-		'{}'::JSONB
-	) AS rarities,
-	nullif(
-		jsonb_strip_nulls(
-			CASE
-				WHEN count(DISTINCT stack_size) = 1
-				AND count(DISTINCT edition) > 1 THEN jsonb_object_agg('both', stack_size)
-				ELSE jsonb_object_agg(edition, stack_size)
-			END
-		),
-		'{}'::JSONB
-	) AS stack_sizes,
-	nullif(
-		jsonb_strip_nulls(
-			CASE
-				WHEN count(DISTINCT translation_key) = 1
-				AND count(DISTINCT edition) > 1 THEN jsonb_object_agg('both', translation_key)
-				ELSE jsonb_object_agg(edition, translation_key)
-			END
-		),
-		'{}'::JSONB
-	) AS translation_keys,
-	jsonb_agg(
-		DISTINCT edition
-		ORDER BY
-			edition
-	) AS editions,
-	count(DISTINCT cycle_name)::INTEGER AS cycles_count,
-	(
+WITH
+	releases AS (
 		SELECT
-			jsonb_agg(
-				cycles.cycle_name
+			item_id,
+			item_identity_id,
+			identifier,
+			variant,
+			is_variant,
+			color,
+			rarity,
+			stack_size,
+			translation_key,
+			edition,
+			version,
+			cycle_name,
+			first_production_released_on,
+			is_available_for_tools,
+			row_number() OVER (
+				PARTITION BY
+					item_id,
+					edition
 				ORDER BY
-					cycles.min_release_date
-			) AS jsonb_agg
+					first_production_released_on ASC NULLS LAST,
+					id ASC
+			) AS first_rank,
+			row_number() OVER (
+				PARTITION BY
+					item_id,
+					edition
+				ORDER BY
+					first_production_released_on DESC NULLS LAST,
+					id DESC
+			) AS last_rank
 		FROM
-			(
-				SELECT
-					fi.cycle_name,
-					min(fi.first_production_released_on) AS min_release_date
-				FROM
-					public.flattened_item_releases AS fi
-				WHERE
-					fi.item_id = flattened_item_releases.item_id
-				GROUP BY
-					fi.cycle_name
-			) AS cycles
-	) AS cycle_names,
-	count(edition)::INTEGER AS releases_count,
-	(
+			public.flattened_item_releases
+	),
+	edition_ranges AS (
 		SELECT
-			jsonb_agg(
-				jsonb_build_object(
-					'edition',
-					edition_version.edition,
-					'version',
-					edition_version.version
+			item_id,
+			edition,
+			jsonb_build_object(
+				'from',
+				max(version) FILTER (
+					WHERE
+						first_rank = 1
+				),
+				'to',
+				max(version) FILTER (
+					WHERE
+						last_rank = 1
 				)
-				ORDER BY
-					edition_version.min_release_date
-			) AS jsonb_agg
+			) AS version_range,
+			jsonb_build_object(
+				'from',
+				max(cycle_name) FILTER (
+					WHERE
+						first_rank = 1
+				),
+				'to',
+				max(cycle_name) FILTER (
+					WHERE
+						last_rank = 1
+				)
+			) AS cycle_range
 		FROM
-			(
-				SELECT
-					fi.edition,
-					fi.version,
-					min(fi.first_production_released_on) AS min_release_date
-				FROM
-					public.flattened_item_releases AS fi
-				WHERE
-					fi.item_id = flattened_item_releases.item_id
-				GROUP BY
-					fi.edition,
-					fi.version
-			) AS edition_version
-	) AS releases,
-	(
+			releases
+		GROUP BY
+			item_id,
+			edition
+	),
+	per_item AS (
 		SELECT
+			item_id,
+			item_identity_id,
+			identifier,
+			variant,
+			is_variant,
+			color,
+			rarity,
+			stack_size,
+			translation_key,
 			jsonb_agg(
-				edition_version.version
+				DISTINCT edition
 				ORDER BY
-					edition_version.min_release_date
-			) AS jsonb_agg
-		FROM
-			(
-				SELECT
-					fi.version,
-					min(fi.first_production_released_on) AS min_release_date
-				FROM
-					public.flattened_item_releases AS fi
+					edition
+			) AS editions,
+			count(DISTINCT cycle_name)::INTEGER AS cycles_count,
+			jsonb_agg(
+				DISTINCT cycle_name
+				ORDER BY
+					cycle_name
+			) FILTER (
 				WHERE
-					fi.item_id = flattened_item_releases.item_id
-				GROUP BY
-					fi.edition,
-					fi.version
-			) AS edition_version
-	) AS versions,
-	min(first_production_released_on) AS first_production_released_on,
-	coalesce(bool_or(is_available_for_tools), FALSE) AS is_available_for_tools
+					cycle_name IS NOT NULL
+			) AS cycle_names,
+			count(*)::INTEGER AS releases_count,
+			jsonb_agg(
+				DISTINCT version
+				ORDER BY
+					version
+			) AS versions,
+			min(first_production_released_on) AS first_production_released_on,
+			coalesce(bool_or(is_available_for_tools), FALSE) AS is_available_for_tools
+		FROM
+			releases
+		GROUP BY
+			item_id,
+			item_identity_id,
+			identifier,
+			variant,
+			is_variant,
+			color,
+			rarity,
+			stack_size,
+			translation_key
+	)
+SELECT
+	p.item_id AS id,
+	p.item_id,
+	p.identifier,
+	p.variant,
+	p.is_variant,
+	p.color,
+	p.rarity,
+	p.stack_size,
+	p.translation_key,
+	p.editions,
+	nullif(
+		jsonb_strip_nulls(
+			CASE
+				WHEN count(DISTINCT er.version_range) = 1
+				AND count(DISTINCT er.edition) > 1
+				AND count(er.version_range) = count(DISTINCT er.edition) THEN jsonb_object_agg('both', er.version_range)
+				ELSE jsonb_object_agg(er.edition, er.version_range)
+			END
+		),
+		'{}'::JSONB
+	) AS version_ranges,
+	nullif(
+		jsonb_strip_nulls(
+			CASE
+				WHEN count(DISTINCT er.cycle_range) = 1
+				AND count(DISTINCT er.edition) > 1
+				AND count(er.cycle_range) = count(DISTINCT er.edition) THEN jsonb_object_agg('both', er.cycle_range)
+				ELSE jsonb_object_agg(er.edition, er.cycle_range)
+			END
+		),
+		'{}'::JSONB
+	) AS cycle_ranges,
+	p.cycles_count,
+	p.cycle_names,
+	p.releases_count,
+	p.versions,
+	p.first_production_released_on,
+	p.is_available_for_tools
 FROM
-	public.flattened_item_releases
+	per_item AS p
+	INNER JOIN edition_ranges AS er ON er.item_id = p.item_id
 GROUP BY
-	item_id,
-	identifier,
-	variant,
-	is_variant;
+	p.item_id,
+	p.item_identity_id,
+	p.identifier,
+	p.variant,
+	p.is_variant,
+	p.color,
+	p.rarity,
+	p.stack_size,
+	p.translation_key,
+	p.editions,
+	p.cycles_count,
+	p.cycle_names,
+	p.releases_count,
+	p.versions,
+	p.first_production_released_on,
+	p.is_available_for_tools;

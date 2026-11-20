@@ -549,3 +549,78 @@ export const doImport = async (itemRelease: ImportItemRelease) =>
 				updated_at = DEFAULT
 		`
 	);
+
+export const getNormalized = async (
+	itemId: NormalizedItemRelease["itemId"]
+) => {
+	const mayReadAny = await confirmAuthorization([
+		"read",
+		"any",
+		"item-release"
+	]);
+
+	return (await pool).maybeOne(sql.type(NORMALIZED_ITEM_RELEASE)`
+		SELECT
+			id,
+			item_id,
+			identifier,
+			variant,
+			is_variant,
+			color,
+			rarity,
+			stack_size,
+			translation_key,
+			editions,
+			version_ranges,
+			cycle_ranges,
+			cycles_count,
+			cycle_names,
+			releases_count,
+			versions,
+			first_production_released_on,
+			is_available_for_tools
+		FROM
+			normalized_item_releases
+		WHERE
+			item_id = ${itemId}
+			${mayReadAny ? sql.fragment`` : sql.fragment`AND is_available_for_tools = ${true}`}
+	`);
+};
+
+export const listFlattenedByItemId = async (
+	itemId: FlattenedItemRelease["itemId"]
+) => {
+	const mayReadAny = await confirmAuthorization([
+		"read",
+		"any",
+		"item-release"
+	]);
+
+	return (await pool).any(sql.type(FLATTENED_ITEM_RELEASE)`
+		SELECT
+			id,
+			release_id,
+			item_id,
+			identifier,
+			variant,
+			is_variant,
+			color,
+			rarity,
+			stack_size,
+			translation_key,
+			edition,
+			cycle_name,
+			version,
+			first_production_released_on,
+			is_available_for_tools
+		FROM
+			flattened_item_releases
+		WHERE
+			item_id = ${itemId}
+			${mayReadAny ? sql.fragment`` : sql.fragment`AND is_available_for_tools = ${true}`}
+		ORDER BY
+			first_production_released_on ASC NULLS LAST,
+			edition ASC,
+			version ASC
+	`);
+};

@@ -1,0 +1,22 @@
+{
+  "metadata": {
+    "title": "Item"
+  },
+
+  "content": {
+    "breadcrumb": {
+      "short-name": "{{identifier}}",
+      "short-name_is-variant": "{{identifier}} ({{variant}})"
+    },
+    "details-heading": "Details",
+    "releases-heading": "Releases",
+    "releases-empty": "No releases found.",
+    "cycle-heading": "{{cycleName}}",
+    "release": {
+      "edition": "$t(domains:release.edition.name, { \"context\": \"{{edition}}\" })",
+      "version": "{{version}}",
+      "first-production-released-on": "{{firstProductionReleasedOn, dateTime(year: numeric; month: short; day: numeric)}}",
+      "first-production-released-on_upcoming": "UPCOMING"
+    }
+  }
+}

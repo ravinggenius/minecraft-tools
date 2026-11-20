@@ -1,6 +1,7 @@
 import { parseISO } from "date-fns";
 import { ComponentProps, ReactNode } from "react";
 
+import Anchor, { AnchorHref } from "@/components/Anchor/Anchor";
 import { Field } from "@/components/DataTable/DataTable";
 import SearchResults from "@/components/SearchResults/SearchResults";
 import StatsCard from "@/components/StatsCard/StatsCard";
@@ -92,11 +93,13 @@ const editionWrappedRangeNodes = (
 
 export default async function PageSearchResultsNormalized({
 	className,
+	itemHrefPrefix,
 	itemReleases,
 	locale,
 	view
 }: {
 	className?: string;
+	itemHrefPrefix?: string;
 	itemReleases: Readonly<Array<NormalizedItemRelease>>;
 	locale: SupportedLocale;
 	view: ComponentProps<typeof SearchResults>["view"];
@@ -118,6 +121,11 @@ export default async function PageSearchResultsNormalized({
 				{(itemRelease: NormalizedItemRelease) => (
 					<StatsCard
 						{...{ locale }}
+						href={
+							itemHrefPrefix
+								? (`${itemHrefPrefix}/${itemRelease.itemId}` as AnchorHref<unknown>)
+								: undefined
+						}
 						pairs={[
 							{
 								key: t("identifier.label"),
@@ -245,8 +253,19 @@ export default async function PageSearchResultsNormalized({
 				caption={t("table.caption", { count: itemReleases.length })}
 			>
 				<Field fieldPath="identifier" label={t("identifier.label")}>
-					{({ identifier }: NormalizedItemRelease) =>
-						t("identifier.value", { identifier })
+					{({ identifier, itemId }: NormalizedItemRelease) =>
+						itemHrefPrefix ? (
+							<Anchor
+								href={
+									`${itemHrefPrefix}/${itemId}` as AnchorHref<unknown>
+								}
+								variant="inline"
+							>
+								{t("identifier.value", { identifier })}
+							</Anchor>
+						) : (
+							t("identifier.value", { identifier })
+						)
 					}
 				</Field>
 

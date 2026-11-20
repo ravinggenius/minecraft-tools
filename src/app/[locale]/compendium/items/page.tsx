@@ -71,6 +71,7 @@ export default async function Page({
 					<PageSearchResultsNormalized
 						{...{ locale }}
 						className={styles.results}
+						itemHrefPrefix={`/${locale}/compendium/items`}
 						itemReleases={
 							items.data as Array<NormalizedItemRelease>
 						}

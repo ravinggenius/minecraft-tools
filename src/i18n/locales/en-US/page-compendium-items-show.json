@@ -9,7 +9,7 @@
       "short-name_is-variant": "{{identifier}} ({{variant}})"
     },
     "details-heading": "Details",
-    "releases-heading": "Version details",
+    "releases-heading": "Version History",
     "releases-empty": "No releases found.",
     "detail-range": {
       "heading": "$t(domains:release.edition.name, { \"context\": \"{{edition}}\" })",

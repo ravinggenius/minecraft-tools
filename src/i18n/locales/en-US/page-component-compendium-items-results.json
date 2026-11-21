@@ -92,14 +92,14 @@
     "value_yes": "Y",
     "value_no": "N"
   },
-  "version-ranges": {
-    "label": "Version range",
-    "value": "{{range}}",
-    "value_editioned": "{{range}} ($t(domains:release.edition.name, { \"context\": \"{{edition}}\" }))"
+  "added-versions": {
+    "label": "Added",
+    "value": "{{version}}",
+    "value_editioned": "{{version}} ($t(domains:release.edition.name, { \"context\": \"{{edition}}\" }))"
   },
-  "cycle-ranges": {
-    "label": "Cycle range",
-    "value": "{{range}}",
-    "value_editioned": "{{range}} ($t(domains:release.edition.name, { \"context\": \"{{edition}}\" }))"
+  "removed-versions": {
+    "label": "Removed",
+    "value": "{{version}}",
+    "value_editioned": "{{version}} ($t(domains:release.edition.name, { \"context\": \"{{edition}}\" }))"
   }
 }

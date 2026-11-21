@@ -282,9 +282,15 @@ export const searchNormalized = async ({
 			? sql.or([
 					sql.fragment`identifier LIKE ANY(${sql.array(includeText, "citext")})`,
 					sql.fragment`variant LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`color LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`rarity LIKE ANY(${sql.array(includeText, "citext")})`,
-					sql.fragment`translation_key LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`(colors ->> 'bedrock') LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`(colors ->> 'java') LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`(colors ->> 'both') LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`(rarities ->> 'bedrock') LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`(rarities ->> 'java') LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`(rarities ->> 'both') LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`(translation_keys ->> 'bedrock') LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`(translation_keys ->> 'java') LIKE ANY(${sql.array(includeText, "citext")})`,
+					sql.fragment`(translation_keys ->> 'both') LIKE ANY(${sql.array(includeText, "citext")})`,
 					sql.fragment`editions::citext LIKE ANY(${sql.array(includeText, "citext")})`,
 					sql.fragment`
 						EXISTS (
@@ -303,28 +309,59 @@ export const searchNormalized = async ({
 				])
 			: undefined,
 		include.color
-			? sql.fragment`color LIKE ANY(${sql.array(
-					include.color.map((color) => `%${color}%`),
-					"citext"
-				)})`
+			? sql.or([
+					sql.fragment`(colors ->> 'bedrock') LIKE ANY(${sql.array(
+						include.color.map((color) => `%${color}%`),
+						"citext"
+					)})`,
+					sql.fragment`(colors ->> 'java') LIKE ANY(${sql.array(
+						include.color.map((color) => `%${color}%`),
+						"citext"
+					)})`,
+					sql.fragment`(colors ->> 'both') LIKE ANY(${sql.array(
+						include.color.map((color) => `%${color}%`),
+						"citext"
+					)})`
+				])
 			: undefined,
 		include.rarity
-			? sql.fragment`rarity LIKE ANY(${sql.array(
-					include.rarity.map((rarity) => `%${rarity}%`),
-					"citext"
-				)})`
+			? sql.or([
+					sql.fragment`(rarities ->> 'bedrock') LIKE ANY(${sql.array(
+						include.rarity.map((rarity) => `%${rarity}%`),
+						"citext"
+					)})`,
+					sql.fragment`(rarities ->> 'java') LIKE ANY(${sql.array(
+						include.rarity.map((rarity) => `%${rarity}%`),
+						"citext"
+					)})`,
+					sql.fragment`(rarities ->> 'both') LIKE ANY(${sql.array(
+						include.rarity.map((rarity) => `%${rarity}%`),
+						"citext"
+					)})`
+				])
 			: undefined,
 		include.stackSize
-			? sql.fragment`stack_size = ANY(${sql.array(
-					include.stackSize,
-					"int4"
-				)})`
+			? sql.or([
+					sql.fragment`(stack_sizes ->> 'bedrock')::integer = ANY(${sql.array(include.stackSize, "int4")})`,
+					sql.fragment`(stack_sizes ->> 'java')::integer = ANY(${sql.array(include.stackSize, "int4")})`,
+					sql.fragment`(stack_sizes ->> 'both')::integer = ANY(${sql.array(include.stackSize, "int4")})`
+				])
 			: undefined,
 		include.translationKey
-			? sql.fragment`translation_key LIKE ANY(${sql.array(
-					include.translationKey.map((key) => `%${key}%`),
-					"citext"
-				)})`
+			? sql.or([
+					sql.fragment`(translation_keys ->> 'bedrock') LIKE ANY(${sql.array(
+						include.translationKey.map((key) => `%${key}%`),
+						"citext"
+					)})`,
+					sql.fragment`(translation_keys ->> 'java') LIKE ANY(${sql.array(
+						include.translationKey.map((key) => `%${key}%`),
+						"citext"
+					)})`,
+					sql.fragment`(translation_keys ->> 'both') LIKE ANY(${sql.array(
+						include.translationKey.map((key) => `%${key}%`),
+						"citext"
+					)})`
+				])
 			: undefined,
 		include.edition
 			? sql.fragment`
@@ -387,17 +424,17 @@ export const searchNormalized = async ({
 	const dataQuery = sql.type(NORMALIZED_ITEM_RELEASE)`
 		SELECT
 			id,
-			item_id,
+			item_identity_id,
 			identifier,
 			variant,
 			is_variant,
-			color,
-			rarity,
-			stack_size,
-			translation_key,
+			colors,
+			rarities,
+			stack_sizes,
+			translation_keys,
+			added_versions,
+			removed_versions,
 			editions,
-			version_ranges,
-			cycle_ranges,
 			cycles_count,
 			cycle_names,
 			releases_count,
@@ -551,7 +588,7 @@ export const doImport = async (itemRelease: ImportItemRelease) =>
 	);
 
 export const getNormalized = async (
-	itemId: NormalizedItemRelease["itemId"]
+	itemIdentityId: NormalizedItemRelease["itemIdentityId"]
 ) => {
 	const mayReadAny = await confirmAuthorization([
 		"read",
@@ -562,17 +599,17 @@ export const getNormalized = async (
 	return (await pool).maybeOne(sql.type(NORMALIZED_ITEM_RELEASE)`
 		SELECT
 			id,
-			item_id,
+			item_identity_id,
 			identifier,
 			variant,
 			is_variant,
-			color,
-			rarity,
-			stack_size,
-			translation_key,
+			colors,
+			rarities,
+			stack_sizes,
+			translation_keys,
+			added_versions,
+			removed_versions,
 			editions,
-			version_ranges,
-			cycle_ranges,
 			cycles_count,
 			cycle_names,
 			releases_count,
@@ -582,13 +619,15 @@ export const getNormalized = async (
 		FROM
 			normalized_item_releases
 		WHERE
-			item_id = ${itemId}
-			${mayReadAny ? sql.fragment`` : sql.fragment`AND is_available_for_tools = ${true}`}
+			${sql.and([
+				sql.fragment`item_identity_id = ${itemIdentityId}`,
+				mayReadAny ? undefined : sql.fragment`AND is_available_for_tools = ${true}`
+			])}
 	`);
 };
 
-export const listFlattenedByItemId = async (
-	itemId: FlattenedItemRelease["itemId"]
+export const listFlattenedByItemIdentityId = async (
+	itemIdentityId: FlattenedItemRelease["itemId"]
 ) => {
 	const mayReadAny = await confirmAuthorization([
 		"read",
@@ -616,11 +655,13 @@ export const listFlattenedByItemId = async (
 		FROM
 			flattened_item_releases
 		WHERE
-			item_id = ${itemId}
-			${mayReadAny ? sql.fragment`` : sql.fragment`AND is_available_for_tools = ${true}`}
+			${sql.and([
+				sql.fragment`item_identity_id = ${itemIdentityId}`,
+				mayReadAny ? undefined : sql.fragment`AND is_available_for_tools = ${true}`
+			])}
 		ORDER BY
-			first_production_released_on ASC NULLS LAST,
 			edition ASC,
-			version ASC
+			first_production_released_on ASC NULLS LAST,
+			id ASC
 	`);
 };

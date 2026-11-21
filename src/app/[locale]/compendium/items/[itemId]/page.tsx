@@ -4,8 +4,13 @@ import { notFound } from "next/navigation";
 
 import BreadcrumbTrailPortal from "@/components/BreadcrumbTrail/BreadcrumbTrailPortal";
 import StatsCard from "@/components/StatsCard/StatsCard";
+import { ITEM_IDENTITY } from "@/domains/item-identity/schema";
 import * as itemReleaseModel from "@/domains/item-release/model";
-import { ITEM } from "@/domains/item/schema";
+import {
+	EditionWrapped,
+	FlattenedItemRelease,
+	NormalizedItemRelease
+} from "@/domains/item-release/schema";
 import { loadPageTranslations } from "@/i18n/server";
 import { buildBreadcrumbsWithPrefix } from "@/library/breadcrumbs";
 import { ensureParams, LOCALE_PARAMS as PARAMS } from "@/library/route-meta";
@@ -30,12 +35,104 @@ export const generateMetadata = async ({
 	} satisfies Metadata as Metadata;
 };
 
+type Translate = (key: string, options?: Record<string, unknown>) => string;
+
+const editionEntries = <T,>(
+	value: EditionWrapped<T> | null | undefined
+): Array<{ edition: "bedrock" | "java" | "both"; value: T }> => {
+	if (!value) {
+		return [];
+	}
+
+	const entries: Array<{ edition: "bedrock" | "java" | "both"; value: T }> =
+		[];
+
+	if (value.both !== undefined) {
+		entries.push({ edition: "both", value: value.both });
+	}
+
+	if (value.bedrock !== undefined) {
+		entries.push({ edition: "bedrock", value: value.bedrock });
+	}
+
+	if (value.java !== undefined) {
+		entries.push({ edition: "java", value: value.java });
+	}
+
+	return entries;
+};
+
+const editionWrappedText = <T,>(
+	t: Translate,
+	value: EditionWrapped<T> | null | undefined,
+	key: string,
+	paramName: string
+): string | Array<string> => {
+	const entries = editionEntries(value);
+
+	if (entries.length === 0) {
+		return [];
+	}
+
+	if (entries.length === 1 && entries[0].edition === "both") {
+		return t(`${key}.value`, { [paramName]: entries[0].value });
+	}
+
+	return entries
+		.filter((entry) => entry.edition !== "both")
+		.map((entry) =>
+			t(`${key}.value`, {
+				context: "editioned",
+				edition: entry.edition,
+				[paramName]: entry.value
+			})
+		);
+};
+
+type DetailRange = {
+	fromVersion: string;
+	toVersion: string;
+	color: string | null;
+	rarity: string;
+	stackSize: number;
+	translationKey: string | null;
+};
+
+const sameDetails = (range: DetailRange, release: FlattenedItemRelease) =>
+	range.color === (release.color ?? null) &&
+	range.rarity === release.rarity &&
+	range.stackSize === release.stackSize &&
+	range.translationKey === (release.translationKey ?? null);
+
+const groupDetailRanges = (releases: ReadonlyArray<FlattenedItemRelease>) => {
+	const ranges: Array<DetailRange> = [];
+
+	for (const release of releases) {
+		const last = ranges[ranges.length - 1];
+
+		if (last && sameDetails(last, release)) {
+			last.toVersion = release.version;
+		} else {
+			ranges.push({
+				fromVersion: release.version,
+				toVersion: release.version,
+				color: release.color ?? null,
+				rarity: release.rarity,
+				stackSize: release.stackSize,
+				translationKey: release.translationKey ?? null
+			});
+		}
+	}
+
+	return ranges;
+};
+
 export default async function Page({
 	params
 }: PageProps<"/[locale]/compendium/items/[itemId]">) {
 	const { locale, itemId } = await ensureParams(
 		PARAMS.extend({
-			itemId: ITEM.shape.id
+			itemId: ITEM_IDENTITY.shape.id
 		}),
 		params
 	);
@@ -46,7 +143,8 @@ export default async function Page({
 		notFound();
 	}
 
-	const releases = await itemReleaseModel.listFlattenedByItemId(itemId);
+	const releases =
+		await itemReleaseModel.listFlattenedByItemIdentityId(itemId);
 
 	const { t } = await loadPageTranslations(
 		locale,
@@ -74,126 +172,35 @@ export default async function Page({
 		}
 	]);
 
-	const formatRange = (range: { from: string; to: string }) =>
-		range.from === range.to ? range.from : `${range.from} – ${range.to}`;
-
-	const editionWrappedRangeText = (
-		value: typeof item.versionRanges
-	): string | Array<string> => {
-		if (!value) {
-			return [];
-		}
-
-		const { bedrock, java, both } = value;
-
-		if (bedrock ?? java) {
-			return [
-				bedrock
-					? tResults("version-ranges.value", {
-							context: "editioned",
-							edition: "bedrock",
-							range: formatRange(bedrock)
-						})
-					: null,
-				java
-					? tResults("version-ranges.value", {
-							context: "editioned",
-							edition: "java",
-							range: formatRange(java)
-						})
-					: null
-			].filter((entry): entry is string => Boolean(entry));
-		}
-
-		return both
-			? tResults("version-ranges.value", { range: formatRange(both) })
-			: [];
-	};
-
-	const editionWrappedCycleRangeText = (
-		value: typeof item.cycleRanges
-	): string | Array<string> => {
-		if (!value) {
-			return [];
-		}
-
-		const { bedrock, java, both } = value;
-
-		if (bedrock ?? java) {
-			return [
-				bedrock
-					? tResults("cycle-ranges.value", {
-							context: "editioned",
-							edition: "bedrock",
-							range: formatRange(bedrock)
-						})
-					: null,
-				java
-					? tResults("cycle-ranges.value", {
-							context: "editioned",
-							edition: "java",
-							range: formatRange(java)
-						})
-					: null
-			].filter((entry): entry is string => Boolean(entry));
-		}
-
-		return both
-			? tResults("cycle-ranges.value", { range: formatRange(both) })
-			: [];
-	};
-
-	const cycles = new Map<
-		string,
-		{
-			cycleName: string;
-			firstProductionReleasedOn: string | null | undefined;
-			releases: typeof releases;
-		}
+	const releasesByEdition = new Map<
+		NormalizedItemRelease["editions"][number],
+		Array<FlattenedItemRelease>
 	>();
 
 	for (const release of releases) {
-		const key = release.cycleName;
-		const existing = cycles.get(key);
+		const existing = releasesByEdition.get(release.edition);
 
 		if (existing) {
-			existing.releases.push(release);
-
-			if (
-				release.firstProductionReleasedOn &&
-				(!existing.firstProductionReleasedOn ||
-					release.firstProductionReleasedOn <
-						existing.firstProductionReleasedOn)
-			) {
-				existing.firstProductionReleasedOn =
-					release.firstProductionReleasedOn;
-			}
+			existing.push(release);
 		} else {
-			cycles.set(key, {
-				cycleName: release.cycleName,
-				firstProductionReleasedOn: release.firstProductionReleasedOn,
-				releases: [release]
-			});
+			releasesByEdition.set(release.edition, [release]);
 		}
 	}
 
-	const groupedCycles = Array.from(cycles.values()).sort((a, b) => {
-		if (a.firstProductionReleasedOn && b.firstProductionReleasedOn) {
-			return a.firstProductionReleasedOn.localeCompare(
-				b.firstProductionReleasedOn
-			);
-		}
+	const editionSections = Array.from(releasesByEdition.entries())
+		.sort(([a], [b]) => a.localeCompare(b))
+		.map(([edition, editionReleases]) => ({
+			edition,
+			ranges: groupDetailRanges(editionReleases)
+		}));
 
-		if (a.firstProductionReleasedOn) {
-			return -1;
-		}
-
-		if (b.firstProductionReleasedOn) {
-			return 1;
-		}
-
-		return a.cycleName.localeCompare(b.cycleName);
-	});
+	const versionRangeText = (range: DetailRange) =>
+		range.fromVersion === range.toVersion
+			? t("detail-range.version-single", { version: range.fromVersion })
+			: t("detail-range.version-range", {
+					from: range.fromVersion,
+					to: range.toVersion
+				});
 
 	return (
 		<>
@@ -222,53 +229,69 @@ export default async function Page({
 										})
 									}
 								: undefined,
-							item.color
+							item.colors
 								? {
-										key: tResults("color.label"),
-										value: tResults("color.value", {
-											color: item.color
-										})
+										key: tResults("colors.label"),
+										value: editionWrappedText(
+											tResults,
+											item.colors,
+											"colors",
+											"color"
+										)
 									}
 								: undefined,
 							{
-								key: tResults("rarity.label"),
-								value: tResults("rarity.value", {
-									rarity: item.rarity
-								})
+								key: tResults("rarities.label"),
+								value: editionWrappedText(
+									tResults,
+									item.rarities,
+									"rarities",
+									"rarity"
+								)
 							},
 							{
-								key: tResults("stack-size.label"),
-								value: tResults("stack-size.value", {
-									count: item.stackSize
-								})
+								key: tResults("stack-sizes.label"),
+								value: editionWrappedText(
+									tResults,
+									item.stackSizes,
+									"stack-sizes",
+									"stackSize"
+								)
 							},
-							item.translationKey
+							item.translationKeys
 								? {
-										key: tResults("translation-key.label"),
-										value: tResults(
-											"translation-key.value",
-											{
-												translationKey:
-													item.translationKey
-											}
+										key: tResults("translation-keys.label"),
+										value: editionWrappedText(
+											tResults,
+											item.translationKeys,
+											"translation-keys",
+											"translationKey"
 										),
 										isLarge: true
 									}
 								: undefined,
 							{
-								id: "version-ranges",
-								key: tResults("version-ranges.label"),
-								value: editionWrappedRangeText(
-									item.versionRanges
+								id: "added-versions",
+								key: tResults("added-versions.label"),
+								value: editionWrappedText(
+									tResults,
+									item.addedVersions,
+									"added-versions",
+									"version"
 								)
 							},
-							{
-								id: "cycle-ranges",
-								key: tResults("cycle-ranges.label"),
-								value: editionWrappedCycleRangeText(
-									item.cycleRanges
-								)
-							},
+							item.removedVersions
+								? {
+										id: "removed-versions",
+										key: tResults("removed-versions.label"),
+										value: editionWrappedText(
+											tResults,
+											item.removedVersions,
+											"removed-versions",
+											"version"
+										)
+									}
+								: undefined,
 							{
 								key: tResults("editions.label"),
 								value: item.editions.map((edition) =>
@@ -319,55 +342,98 @@ export default async function Page({
 				<section className={styles.releases}>
 					<h2>{t("releases-heading")}</h2>
 
-					{groupedCycles.length === 0 ? (
+					{editionSections.length === 0 ? (
 						<p>{t("releases-empty")}</p>
 					) : (
-						groupedCycles.map((cycle) => (
-							<section
-								className={styles.cycle}
-								key={cycle.cycleName}
-							>
+						editionSections.map(({ edition, ranges }) => (
+							<section className={styles.cycle} key={edition}>
 								<h3 className={styles.cycleHeading}>
-									{t("cycle-heading", {
-										cycleName: cycle.cycleName
-									})}
+									{t("detail-range.heading", { edition })}
 								</h3>
 
 								<ul className={styles.releaseList}>
-									{cycle.releases.map((release) => (
+									{ranges.map((range, index) => (
 										<li
 											className={styles.releaseItem}
-											key={release.id}
+											key={`${edition}:${index}`}
 										>
 											<p className={styles.releaseMeta}>
-												<span>
-													{tResults("edition.value", {
-														edition: release.edition
-													})}
-												</span>
-												<span>
-													{tResults("version.value", {
-														version: release.version
-													})}
-												</span>
-												<span>
-													{tResults(
-														"first-production-released-on.value",
-														{
-															context:
-																release.firstProductionReleasedOn
-																	? undefined
-																	: "upcoming",
-															firstProductionReleasedOn:
-																release.firstProductionReleasedOn
-																	? parseISO(
-																			release.firstProductionReleasedOn
-																		)
-																	: undefined
-														}
-													)}
-												</span>
+												<strong>
+													{versionRangeText(range)}
+												</strong>
 											</p>
+											<dl
+												className={
+													styles.releaseDetails
+												}
+											>
+												{range.color ? (
+													<div>
+														<dt>
+															{tResults(
+																"colors.label"
+															)}
+														</dt>
+														<dd>
+															{tResults(
+																"colors.value",
+																{
+																	color: range.color
+																}
+															)}
+														</dd>
+													</div>
+												) : null}
+												<div>
+													<dt>
+														{tResults(
+															"rarities.label"
+														)}
+													</dt>
+													<dd>
+														{tResults(
+															"rarities.value",
+															{
+																rarity: range.rarity
+															}
+														)}
+													</dd>
+												</div>
+												<div>
+													<dt>
+														{tResults(
+															"stack-sizes.label"
+														)}
+													</dt>
+													<dd>
+														{tResults(
+															"stack-sizes.value",
+															{
+																stackSize:
+																	range.stackSize
+															}
+														)}
+													</dd>
+												</div>
+												{range.translationKey ? (
+													<div>
+														<dt>
+															{tResults(
+																"translation-keys.label"
+															)}
+														</dt>
+														<dd>
+															{tResults(
+																"translation-keys.value",
+																{
+																	translationKey:
+																		range.translationKey
+																}
+															)}
+														</dd>
+													</div>
+												) : null}
+											</dl>
 										</li>
 									))}
 								</ul>

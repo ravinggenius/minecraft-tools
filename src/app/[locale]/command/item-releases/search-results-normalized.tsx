@@ -7,8 +7,7 @@ import SearchResults from "@/components/SearchResults/SearchResults";
 import StatsCard from "@/components/StatsCard/StatsCard";
 import {
 	EditionWrapped,
-	NormalizedItemRelease,
-	ReleaseRange
+	NormalizedItemRelease
 } from "@/domains/item-release/schema";
 import { loadPageTranslations } from "@/i18n/server";
 import { SupportedLocale } from "@/i18n/settings";
@@ -16,79 +15,89 @@ import { confirmAuthorization } from "@/library/authorization";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-const formatRange = (range: ReleaseRange): string =>
-	range.from === range.to ? range.from : `${range.from} – ${range.to}`;
-
-const editionWrappedRangeText = (
-	t: Translate,
-	value: EditionWrapped<ReleaseRange> | null | undefined,
-	key: string
-): string | Array<string> => {
+const editionEntries = <T,>(
+	value: EditionWrapped<T> | null | undefined
+): Array<{ edition: "bedrock" | "java" | "both"; value: T }> => {
 	if (!value) {
 		return [];
 	}
 
-	const { bedrock, java, both } = value;
+	const entries: Array<{ edition: "bedrock" | "java" | "both"; value: T }> =
+		[];
 
-	if (bedrock ?? java) {
-		return [
-			bedrock
-				? t(`${key}.value`, {
-						context: "editioned",
-						edition: "bedrock",
-						range: formatRange(bedrock)
-					})
-				: null,
-			java
-				? t(`${key}.value`, {
-						context: "editioned",
-						edition: "java",
-						range: formatRange(java)
-					})
-				: null
-		].filter((entry): entry is string => Boolean(entry));
+	if (value.both !== undefined) {
+		entries.push({ edition: "both", value: value.both });
 	}
 
-	return both ? t(`${key}.value`, { range: formatRange(both) }) : [];
+	if (value.bedrock !== undefined) {
+		entries.push({ edition: "bedrock", value: value.bedrock });
+	}
+
+	if (value.java !== undefined) {
+		entries.push({ edition: "java", value: value.java });
+	}
+
+	return entries;
 };
 
-const editionWrappedRangeNodes = (
+const editionWrappedText = <T,>(
 	t: Translate,
-	value: EditionWrapped<ReleaseRange> | null | undefined,
-	key: string
+	value: EditionWrapped<T> | null | undefined,
+	key: string,
+	paramName: string
+): string | Array<string> => {
+	const entries = editionEntries(value);
+
+	if (entries.length === 0) {
+		return [];
+	}
+
+	if (entries.length === 1 && entries[0].edition === "both") {
+		return t(`${key}.value`, { [paramName]: entries[0].value });
+	}
+
+	return entries
+		.filter((entry) => entry.edition !== "both")
+		.map((entry) =>
+			t(`${key}.value`, {
+				context: "editioned",
+				edition: entry.edition,
+				[paramName]: entry.value
+			})
+		);
+};
+
+const editionWrappedNodes = <T,>(
+	t: Translate,
+	value: EditionWrapped<T> | null | undefined,
+	key: string,
+	paramName: string
 ): ReactNode => {
-	if (!value) {
+	const entries = editionEntries(value);
+
+	if (entries.length === 0) {
 		return null;
 	}
 
-	const { bedrock, java, both } = value;
-
-	if (bedrock ?? java) {
-		return (
-			<ul>
-				{bedrock ? (
-					<li>
-						{t(`${key}.value`, {
-							context: "editioned",
-							edition: "bedrock",
-							range: formatRange(bedrock)
-						})}
-					</li>
-				) : null}
-				{java ? (
-					<li>
-						{t(`${key}.value`, {
-							context: "editioned",
-							edition: "java",
-							range: formatRange(java)
-						})}
-					</li>
-				) : null}
-			</ul>
-		);
+	if (entries.length === 1 && entries[0].edition === "both") {
+		return t(`${key}.value`, { [paramName]: entries[0].value });
 	}
 
-	return both ? t(`${key}.value`, { range: formatRange(both) }) : null;
+	const parts = entries.filter((entry) => entry.edition !== "both");
+
+	return (
+		<ul>
+			{parts.map((entry) => (
+				<li key={entry.edition}>
+					{t(`${key}.value`, {
+						context: "editioned",
+						edition: entry.edition,
+						[paramName]: entry.value
+					})}
+				</li>
+			))}
+		</ul>
+	);
 };
 
 export default async function PageSearchResultsNormalized({
@@ -123,7 +132,7 @@ export default async function PageSearchResultsNormalized({
 						{...{ locale }}
 						href={
 							itemHrefPrefix
-								? (`${itemHrefPrefix}/${itemRelease.itemId}` as AnchorHref<unknown>)
+								? (`${itemHrefPrefix}/${itemRelease.itemIdentityId}` as AnchorHref<unknown>)
 								: undefined
 						}
 						pairs={[
@@ -143,54 +152,69 @@ export default async function PageSearchResultsNormalized({
 										})
 									}
 								: undefined,
-							itemRelease.color
+							itemRelease.colors
 								? {
-										key: t("color.label"),
-										value: t("color.value", {
-											color: itemRelease.color
-										})
+										key: t("colors.label"),
+										value: editionWrappedText(
+											t,
+											itemRelease.colors,
+											"colors",
+											"color"
+										)
 									}
 								: undefined,
 							{
-								key: t("rarity.label"),
-								value: t("rarity.value", {
-									rarity: itemRelease.rarity
-								})
+								key: t("rarities.label"),
+								value: editionWrappedText(
+									t,
+									itemRelease.rarities,
+									"rarities",
+									"rarity"
+								)
 							},
 							{
-								key: t("stack-size.label"),
-								value: t("stack-size.value", {
-									count: itemRelease.stackSize
-								})
+								key: t("stack-sizes.label"),
+								value: editionWrappedText(
+									t,
+									itemRelease.stackSizes,
+									"stack-sizes",
+									"stackSize"
+								)
 							},
-							itemRelease.translationKey
+							itemRelease.translationKeys
 								? {
-										key: t("translation-key.label"),
-										value: t("translation-key.value", {
-											translationKey:
-												itemRelease.translationKey
-										}),
+										key: t("translation-keys.label"),
+										value: editionWrappedText(
+											t,
+											itemRelease.translationKeys,
+											"translation-keys",
+											"translationKey"
+										),
 										isLarge: true
 									}
 								: undefined,
 							{
-								id: "version-ranges",
-								key: t("version-ranges.label"),
-								value: editionWrappedRangeText(
+								id: "added-versions",
+								key: t("added-versions.label"),
+								value: editionWrappedText(
 									t,
-									itemRelease.versionRanges,
-									"version-ranges"
+									itemRelease.addedVersions,
+									"added-versions",
+									"version"
 								)
 							},
-							{
-								id: "cycle-ranges",
-								key: t("cycle-ranges.label"),
-								value: editionWrappedRangeText(
-									t,
-									itemRelease.cycleRanges,
-									"cycle-ranges"
-								)
-							},
+							itemRelease.removedVersions
+								? {
+										id: "removed-versions",
+										key: t("removed-versions.label"),
+										value: editionWrappedText(
+											t,
+											itemRelease.removedVersions,
+											"removed-versions",
+											"version"
+										)
+									}
+								: undefined,
 							{
 								key: t("editions.label"),
 								value: itemRelease.editions.map((edition) =>
@@ -256,11 +280,11 @@ export default async function PageSearchResultsNormalized({
 				caption={t("table.caption", { count: itemReleases.length })}
 			>
 				<Field fieldPath="identifier" label={t("identifier.label")}>
-					{({ identifier, itemId }: NormalizedItemRelease) =>
+					{({ identifier, itemIdentityId }: NormalizedItemRelease) =>
 						itemHrefPrefix ? (
 							<Anchor
 								href={
-									`${itemHrefPrefix}/${itemId}` as AnchorHref<unknown>
+									`${itemHrefPrefix}/${itemIdentityId}` as AnchorHref<unknown>
 								}
 								variant="inline"
 							>
@@ -278,51 +302,68 @@ export default async function PageSearchResultsNormalized({
 					}
 				</Field>
 
-				<Field fieldPath="color" label={t("color.label")}>
-					{({ color }: NormalizedItemRelease) =>
-						color ? t("color.value", { color }) : null
+				<Field fieldPath="colors" label={t("colors.label")}>
+					{({ colors }: NormalizedItemRelease) =>
+						editionWrappedNodes(t, colors, "colors", "color")
 					}
 				</Field>
 
-				<Field fieldPath="rarity" label={t("rarity.label")}>
-					{({ rarity }: NormalizedItemRelease) =>
-						t("rarity.value", { rarity })
+				<Field fieldPath="rarities" label={t("rarities.label")}>
+					{({ rarities }: NormalizedItemRelease) =>
+						editionWrappedNodes(t, rarities, "rarities", "rarity")
 					}
 				</Field>
 
-				<Field fieldPath="stackSize" label={t("stack-size.label")}>
-					{({ stackSize }: NormalizedItemRelease) =>
-						t("stack-size.value", { count: stackSize })
-					}
-				</Field>
-
-				<Field
-					fieldPath="translationKey"
-					label={t("translation-key.label")}
-				>
-					{({ translationKey }: NormalizedItemRelease) =>
-						translationKey
-							? t("translation-key.value", { translationKey })
-							: null
-					}
-				</Field>
-
-				<Field
-					fieldPath="versionRanges"
-					label={t("version-ranges.label")}
-				>
-					{({ versionRanges }: NormalizedItemRelease) =>
-						editionWrappedRangeNodes(
+				<Field fieldPath="stackSizes" label={t("stack-sizes.label")}>
+					{({ stackSizes }: NormalizedItemRelease) =>
+						editionWrappedNodes(
 							t,
-							versionRanges,
-							"version-ranges"
+							stackSizes,
+							"stack-sizes",
+							"stackSize"
 						)
 					}
 				</Field>
 
-				<Field fieldPath="cycleRanges" label={t("cycle-ranges.label")}>
-					{({ cycleRanges }: NormalizedItemRelease) =>
-						editionWrappedRangeNodes(t, cycleRanges, "cycle-ranges")
+				<Field
+					fieldPath="translationKeys"
+					label={t("translation-keys.label")}
+				>
+					{({ translationKeys }: NormalizedItemRelease) =>
+						editionWrappedNodes(
+							t,
+							translationKeys,
+							"translation-keys",
+							"translationKey"
+						)
+					}
+				</Field>
+
+				<Field
+					fieldPath="addedVersions"
+					label={t("added-versions.label")}
+				>
+					{({ addedVersions }: NormalizedItemRelease) =>
+						editionWrappedNodes(
+							t,
+							addedVersions,
+							"added-versions",
+							"version"
+						)
+					}
+				</Field>
+
+				<Field
+					fieldPath="removedVersions"
+					label={t("removed-versions.label")}
+				>
+					{({ removedVersions }: NormalizedItemRelease) =>
+						editionWrappedNodes(
+							t,
+							removedVersions,
+							"removed-versions",
+							"version"
+						)
 					}
 				</Field>
 

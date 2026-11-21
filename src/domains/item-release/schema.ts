@@ -33,6 +33,7 @@ export const FLATTENED_ITEM_RELEASE = ITEM_RELEASE.pick({
 	itemId: true
 })
 	.extend({
+		itemIdentityId: ITEM_IDENTITY.shape.id,
 		cycleName: RELEASE_CYCLE.shape.name,
 		firstProductionReleasedOn:
 			PLATFORM_RELEASE.shape.productionReleasedOn.nullish(),

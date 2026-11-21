@@ -13,12 +13,14 @@ import { confirmAuthorization } from "@/library/authorization";
 export default async function PageSearchResultsFlattened({
 	className,
 	editHrefPrefix,
+	itemHrefPrefix,
 	itemReleases,
 	locale,
 	view
 }: {
 	className?: string;
 	editHrefPrefix?: string;
+	itemHrefPrefix?: string;
 	locale: SupportedLocale;
 	itemReleases: Readonly<Array<FlattenedItemRelease>>;
 	view: ComponentProps<typeof SearchResults>["view"];
@@ -42,9 +44,11 @@ export default async function PageSearchResultsFlattened({
 						{...{ locale }}
 						edition={itemRelease.edition}
 						href={
-							editHrefPrefix && mayEditItemReleases
-								? (`${editHrefPrefix}/${itemRelease.id}` as AnchorHref<unknown>)
-								: undefined
+							itemHrefPrefix
+								? (`${itemHrefPrefix}/${itemRelease.itemIdentityId}` as AnchorHref<unknown>)
+								: editHrefPrefix && mayEditItemReleases
+									? (`${editHrefPrefix}/${itemRelease.id}` as AnchorHref<unknown>)
+									: undefined
 						}
 						pairs={[
 							{
@@ -157,8 +161,21 @@ export default async function PageSearchResultsFlattened({
 				caption={t("table.caption", { count: itemReleases.length })}
 			>
 				<Field fieldPath="identifier" label={t("identifier.label")}>
-					{({ id, identifier }: FlattenedItemRelease) =>
-						editHrefPrefix && mayEditItemReleases ? (
+					{({
+						id,
+						identifier,
+						itemIdentityId
+					}: FlattenedItemRelease) =>
+						itemHrefPrefix ? (
+							<Anchor
+								href={
+									`${itemHrefPrefix}/${itemIdentityId}` as AnchorHref<unknown>
+								}
+								variant="inline"
+							>
+								{t("identifier.value", { identifier })}
+							</Anchor>
+						) : editHrefPrefix && mayEditItemReleases ? (
 							<Anchor
 								href={
 									`${editHrefPrefix}/${id}` as AnchorHref<unknown>

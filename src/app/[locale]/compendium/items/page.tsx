@@ -64,6 +64,7 @@ export default async function Page({
 					<PageSearchResultsFlattened
 						{...{ locale }}
 						className={styles.results}
+						itemHrefPrefix={`/${locale}/compendium/items`}
 						itemReleases={items.data as Array<FlattenedItemRelease>}
 						view={query.view}
 					/>

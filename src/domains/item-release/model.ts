@@ -34,6 +34,7 @@ export const get = async (itemReleaseId: ItemRelease["id"]) => {
 			id,
 			release_id,
 			item_id,
+			item_identity_id,
 			identifier,
 			variant,
 			is_variant,
@@ -235,6 +236,7 @@ export const searchFlattened = async ({
 			id,
 			release_id,
 			item_id,
+			item_identity_id,
 			identifier,
 			variant,
 			is_variant,
@@ -627,7 +629,7 @@ export const getNormalized = async (
 };
 
 export const listFlattenedByItemIdentityId = async (
-	itemIdentityId: FlattenedItemRelease["itemId"]
+	itemIdentityId: FlattenedItemRelease["itemIdentityId"]
 ) => {
 	const mayReadAny = await confirmAuthorization([
 		"read",
@@ -640,6 +642,7 @@ export const listFlattenedByItemIdentityId = async (
 			id,
 			release_id,
 			item_id,
+			item_identity_id,
 			identifier,
 			variant,
 			is_variant,

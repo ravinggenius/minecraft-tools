@@ -19,7 +19,7 @@ import styles from "./page.module.scss";
 
 export const generateMetadata = async ({
 	params
-}: PageProps<"/[locale]/compendium/items/[itemId]">) => {
+}: PageProps<"/[locale]/compendium/items/[itemIdentityId]">) => {
 	const { locale } = await ensureParams(PARAMS, params);
 
 	const { t } = await loadPageTranslations(
@@ -129,22 +129,22 @@ const groupDetailRanges = (releases: ReadonlyArray<FlattenedItemRelease>) => {
 
 export default async function Page({
 	params
-}: PageProps<"/[locale]/compendium/items/[itemId]">) {
-	const { locale, itemId } = await ensureParams(
+}: PageProps<"/[locale]/compendium/items/[itemIdentityId]">) {
+	const { locale, itemIdentityId } = await ensureParams(
 		PARAMS.extend({
-			itemId: ITEM_IDENTITY.shape.id
+			itemIdentityId: ITEM_IDENTITY.shape.id
 		}),
 		params
 	);
 
-	const item = await itemReleaseModel.getNormalized(itemId);
+	const item = await itemReleaseModel.getNormalized(itemIdentityId);
 
 	if (!item) {
 		notFound();
 	}
 
 	const releases =
-		await itemReleaseModel.listFlattenedByItemIdentityId(itemId);
+		await itemReleaseModel.listFlattenedByItemIdentityId(itemIdentityId);
 
 	const { t } = await loadPageTranslations(
 		locale,
@@ -167,8 +167,8 @@ export default async function Page({
 				...item,
 				context: item.isVariant ? "is-variant" : undefined
 			}),
-			name: "itemId",
-			value: itemId
+			name: "itemIdentityId",
+			value: itemIdentityId
 		}
 	]);
 

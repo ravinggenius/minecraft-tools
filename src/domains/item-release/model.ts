@@ -623,7 +623,9 @@ export const getNormalized = async (
 		WHERE
 			${sql.and([
 				sql.fragment`item_identity_id = ${itemIdentityId}`,
-				mayReadAny ? undefined : sql.fragment`AND is_available_for_tools = ${true}`
+				mayReadAny
+					? undefined
+					: sql.fragment`is_available_for_tools = ${true}`
 			])}
 	`);
 };
@@ -660,7 +662,9 @@ export const listFlattenedByItemIdentityId = async (
 		WHERE
 			${sql.and([
 				sql.fragment`item_identity_id = ${itemIdentityId}`,
-				mayReadAny ? undefined : sql.fragment`AND is_available_for_tools = ${true}`
+				mayReadAny
+					? undefined
+					: sql.fragment`is_available_for_tools = ${true}`
 			])}
 		ORDER BY
 			edition ASC,

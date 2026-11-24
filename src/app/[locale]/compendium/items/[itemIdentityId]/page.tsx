@@ -2,12 +2,12 @@ import { parseISO } from "date-fns";
 import { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { editionWrappedText } from "@/app/[locale]/command/item-releases/edition-wrapped";
 import BreadcrumbTrailPortal from "@/components/BreadcrumbTrail/BreadcrumbTrailPortal";
 import StatsCard from "@/components/StatsCard/StatsCard";
 import { ITEM_IDENTITY } from "@/domains/item-identity/schema";
 import * as itemReleaseModel from "@/domains/item-release/model";
 import {
-	EditionWrapped,
 	FlattenedItemRelease,
 	NormalizedItemRelease
 } from "@/domains/item-release/schema";
@@ -16,6 +16,11 @@ import { buildBreadcrumbsWithPrefix } from "@/library/breadcrumbs";
 import { ensureParams, LOCALE_PARAMS as PARAMS } from "@/library/route-meta";
 
 import styles from "./page.module.scss";
+import {
+	buildDetailChangelog,
+	DetailChangeField,
+	DetailChangelogEntry
+} from "./page.utilities";
 
 export const generateMetadata = async ({
 	params
@@ -33,98 +38,6 @@ export const generateMetadata = async ({
 	return {
 		title: t("title")
 	} satisfies Metadata as Metadata;
-};
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
-
-const editionEntries = <T,>(
-	value: EditionWrapped<T> | null | undefined
-): Array<{ edition: "bedrock" | "java" | "both"; value: T }> => {
-	if (!value) {
-		return [];
-	}
-
-	const entries: Array<{ edition: "bedrock" | "java" | "both"; value: T }> =
-		[];
-
-	if (value.both !== undefined) {
-		entries.push({ edition: "both", value: value.both });
-	}
-
-	if (value.bedrock !== undefined) {
-		entries.push({ edition: "bedrock", value: value.bedrock });
-	}
-
-	if (value.java !== undefined) {
-		entries.push({ edition: "java", value: value.java });
-	}
-
-	return entries;
-};
-
-const editionWrappedText = <T,>(
-	t: Translate,
-	value: EditionWrapped<T> | null | undefined,
-	key: string,
-	paramName: string
-): string | Array<string> => {
-	const entries = editionEntries(value);
-
-	if (entries.length === 0) {
-		return [];
-	}
-
-	if (entries.length === 1 && entries[0].edition === "both") {
-		return t(`${key}.value`, { [paramName]: entries[0].value });
-	}
-
-	return entries
-		.filter((entry) => entry.edition !== "both")
-		.map((entry) =>
-			t(`${key}.value`, {
-				context: "editioned",
-				edition: entry.edition,
-				[paramName]: entry.value
-			})
-		);
-};
-
-type DetailRange = {
-	fromVersion: string;
-	toVersion: string;
-	color: string | null;
-	rarity: string;
-	stackSize: number;
-	translationKey: string | null;
-};
-
-const sameDetails = (range: DetailRange, release: FlattenedItemRelease) =>
-	range.color === (release.color ?? null) &&
-	range.rarity === release.rarity &&
-	range.stackSize === release.stackSize &&
-	range.translationKey === (release.translationKey ?? null);
-
-const groupDetailRanges = (releases: ReadonlyArray<FlattenedItemRelease>) => {
-	const ranges: Array<DetailRange> = [];
-
-	for (const release of releases) {
-		const last = ranges[ranges.length - 1];
-
-		if (last && sameDetails(last, release)) {
-			last.toVersion = release.version;
-		} else {
-			ranges.push({
-				fromVersion: release.version,
-				toVersion: release.version,
-				color: release.color ?? null,
-				rarity: release.rarity,
-				stackSize: release.stackSize,
-				translationKey: release.translationKey ?? null
-			});
-		}
-	}
-
-	return ranges;
 };
 
 export default async function Page({
@@ -191,16 +104,24 @@ export default async function Page({
 		.sort(([a], [b]) => a.localeCompare(b))
 		.map(([edition, editionReleases]) => ({
 			edition,
-			ranges: groupDetailRanges(editionReleases)
+			changelog: buildDetailChangelog(editionReleases)
 		}));
 
-	const versionRangeText = (range: DetailRange) =>
-		range.fromVersion === range.toVersion
-			? t("detail-range.version-single", { version: range.fromVersion })
-			: t("detail-range.version-range", {
-					from: range.fromVersion,
-					to: range.toVersion
+	const versionText = (entry: DetailChangelogEntry) =>
+		entry.fromVersion === entry.toVersion
+			? entry.fromVersion
+			: t("changelog.version-range", {
+					from: entry.fromVersion,
+					to: entry.toVersion
 				});
+
+	const changeLabel = (field: DetailChangeField) =>
+		t(`changelog.change-${field}` as never);
+
+	const changesText = (entry: DetailChangelogEntry) =>
+		entry.isInitial
+			? t("changelog.change-added")
+			: entry.changes.map(changeLabel).join(", ");
 
 	return (
 		<>
@@ -345,98 +266,96 @@ export default async function Page({
 					{editionSections.length === 0 ? (
 						<p>{t("releases-empty")}</p>
 					) : (
-						editionSections.map(({ edition, ranges }) => (
+						editionSections.map(({ edition, changelog }) => (
 							<section className={styles.cycle} key={edition}>
 								<h3 className={styles.cycleHeading}>
-									{t("detail-range.heading", { edition })}
+									{t("changelog.edition-heading", {
+										edition
+									})}
 								</h3>
 
-								<ul className={styles.releaseList}>
-									{ranges.map((range, index) => (
-										<li
-											className={styles.releaseItem}
-											key={`${edition}:${index}`}
-										>
-											<p className={styles.releaseMeta}>
-												<strong>
-													{versionRangeText(range)}
-												</strong>
-											</p>
-											<dl
-												className={
-													styles.releaseDetails
-												}
-											>
-												{range.color ? (
-													<div>
-														<dt>
-															{tResults(
-																"colors.label"
-															)}
-														</dt>
-														<dd>
-															{tResults(
-																"colors.value",
-																{
-																	color: range.color
-																}
-															)}
-														</dd>
-													</div>
-												) : null}
-												<div>
-													<dt>
-														{tResults(
-															"rarities.label"
-														)}
-													</dt>
-													<dd>
+								<div className={styles.tableWrap}>
+									<table className={styles.changelogTable}>
+										<thead>
+											<tr>
+												<th>
+													{t("changelog.version")}
+												</th>
+												<th>
+													{t("changelog.changes")}
+												</th>
+												<th>
+													{tResults("colors.label")}
+												</th>
+												<th>
+													{tResults("rarities.label")}
+												</th>
+												<th>
+													{tResults(
+														"stack-sizes.label"
+													)}
+												</th>
+												<th>
+													{tResults(
+														"translation-keys.label"
+													)}
+												</th>
+											</tr>
+										</thead>
+										<tbody>
+											{changelog.map((entry) => (
+												<tr
+													key={`${edition}:${entry.fromVersion}:${entry.toVersion}`}
+												>
+													<td>
+														{versionText(entry)}
+													</td>
+													<td>
+														{changesText(entry)}
+													</td>
+													<td>
+														{entry.color
+															? tResults(
+																	"colors.value",
+																	{
+																		color: entry.color
+																	}
+																)
+															: null}
+													</td>
+													<td>
 														{tResults(
 															"rarities.value",
 															{
-																rarity: range.rarity
+																rarity: entry.rarity
 															}
 														)}
-													</dd>
-												</div>
-												<div>
-													<dt>
-														{tResults(
-															"stack-sizes.label"
-														)}
-													</dt>
-													<dd>
+													</td>
+													<td>
 														{tResults(
 															"stack-sizes.value",
 															{
 																stackSize:
-																	range.stackSize
+																	entry.stackSize
 															}
 														)}
-													</dd>
-												</div>
-												{range.translationKey ? (
-													<div>
-														<dt>
-															{tResults(
-																"translation-keys.label"
-															)}
-														</dt>
-														<dd>
-															{tResults(
-																"translation-keys.value",
-																{
-																	translationKey:
-																		range.translationKey
-																}
-															)}
-														</dd>
-													</div>
-												) : null}
-											</dl>
-										</li>
-									))}
-								</ul>
+													</td>
+													<td>
+														{entry.translationKey
+															? tResults(
+																	"translation-keys.value",
+																	{
+																		translationKey:
+																			entry.translationKey
+																	}
+																)
+															: null}
+													</td>
+												</tr>
+											))}
+										</tbody>
+									</table>
+								</div>
 							</section>
 						))
 					)}

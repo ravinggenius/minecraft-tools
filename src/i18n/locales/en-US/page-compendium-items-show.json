@@ -11,10 +11,16 @@
     "details-heading": "Details",
     "releases-heading": "Version History",
     "releases-empty": "No releases found.",
-    "detail-range": {
-      "heading": "$t(domains:release.edition.name, { \"context\": \"{{edition}}\" })",
+    "changelog": {
+      "edition-heading": "$t(domains:release.edition.name, { \"context\": \"{{edition}}\" })",
+      "version": "Version",
       "version-range": "{{from}} – {{to}}",
-      "version-single": "{{version}}"
+      "changes": "Changes",
+      "change-added": "Added",
+      "change-color": "Color",
+      "change-rarity": "Rarity",
+      "change-stackSize": "Stack size",
+      "change-translationKey": "Translation key"
     }
   }
 }

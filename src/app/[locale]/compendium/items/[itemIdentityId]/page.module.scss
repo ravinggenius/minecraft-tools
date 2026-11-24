@@ -22,40 +22,23 @@
 	margin: 0;
 }
 
-.releaseList {
-	display: grid;
-	gap: 0.5rem;
-	list-style: none;
-	margin: 0;
-	padding: 0;
+.tableWrap {
+	overflow-x: auto;
 }
 
-.releaseItem {
-	border: 1px solid var(--color-border, #444);
-	border-radius: 0.5rem;
-	padding: 0.75rem 1rem;
-}
+.changelogTable {
+	border-collapse: collapse;
+	width: 100%;
 
-.releaseMeta {
-	margin: 0 0 0.5rem;
-}
-
-.releaseDetails {
-	display: grid;
-	gap: 0.25rem 1rem;
-	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
-	margin: 0;
-
-	> div {
-		display: grid;
-		gap: 0.125rem;
+	th,
+	td {
+		border: 1px solid var(--color-border, #444);
+		padding: 0.5rem 0.75rem;
+		text-align: left;
+		vertical-align: top;
 	}
 
-	dt {
+	th {
 		font-weight: 600;
-	}
-
-	dd {
-		margin: 0;
 	}
 }

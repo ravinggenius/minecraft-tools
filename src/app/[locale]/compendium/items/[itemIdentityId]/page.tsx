@@ -107,21 +107,49 @@ export default async function Page({
 			changelog: buildDetailChangelog(editionReleases)
 		}));
 
-	const versionText = (entry: DetailChangelogEntry) =>
-		entry.fromVersion === entry.toVersion
-			? entry.fromVersion
-			: t("changelog.version-range", {
-					from: entry.fromVersion,
-					to: entry.toVersion
+	const changeValue = (
+		entry: DetailChangelogEntry,
+		field: DetailChangeField
+	) => {
+		switch (field) {
+			case "color":
+				return entry.color
+					? tResults("colors.value", { color: entry.color })
+					: null;
+			case "rarity":
+				return tResults("rarities.value", { rarity: entry.rarity });
+			case "stackSize":
+				return tResults("stack-sizes.value", {
+					stackSize: entry.stackSize
 				});
+			case "translationKey":
+				return entry.translationKey
+					? tResults("translation-keys.value", {
+							translationKey: entry.translationKey
+						})
+					: null;
+		}
+	};
 
-	const changeLabel = (field: DetailChangeField) =>
-		t(`changelog.change-${field}` as never);
+	const changeText = (
+		entry: DetailChangelogEntry,
+		field: DetailChangeField
+	) => {
+		const value = changeValue(entry, field);
+		return value
+			? t(`changelog.change-${field}` as never, { value })
+			: null;
+	};
 
-	const changesText = (entry: DetailChangelogEntry) =>
-		entry.isInitial
-			? t("changelog.change-added")
-			: entry.changes.map(changeLabel).join(", ");
+	const changesText = (entry: DetailChangelogEntry) => {
+		const changes = entry.changes
+			.map((field) => changeText(entry, field))
+			.filter((value): value is string => Boolean(value));
+
+		return entry.isInitial
+			? [t("changelog.change-added"), ...changes].join(": ")
+			: changes.join(", ");
+	};
 
 	return (
 		<>
@@ -284,22 +312,6 @@ export default async function Page({
 												<th>
 													{t("changelog.changes")}
 												</th>
-												<th>
-													{tResults("colors.label")}
-												</th>
-												<th>
-													{tResults("rarities.label")}
-												</th>
-												<th>
-													{tResults(
-														"stack-sizes.label"
-													)}
-												</th>
-												<th>
-													{tResults(
-														"translation-keys.label"
-													)}
-												</th>
 											</tr>
 										</thead>
 										<tbody>
@@ -307,49 +319,9 @@ export default async function Page({
 												<tr
 													key={`${edition}:${entry.fromVersion}:${entry.toVersion}`}
 												>
-													<td>
-														{versionText(entry)}
-													</td>
+													<td>{entry.fromVersion}</td>
 													<td>
 														{changesText(entry)}
-													</td>
-													<td>
-														{entry.color
-															? tResults(
-																	"colors.value",
-																	{
-																		color: entry.color
-																	}
-																)
-															: null}
-													</td>
-													<td>
-														{tResults(
-															"rarities.value",
-															{
-																rarity: entry.rarity
-															}
-														)}
-													</td>
-													<td>
-														{tResults(
-															"stack-sizes.value",
-															{
-																stackSize:
-																	entry.stackSize
-															}
-														)}
-													</td>
-													<td>
-														{entry.translationKey
-															? tResults(
-																	"translation-keys.value",
-																	{
-																		translationKey:
-																			entry.translationKey
-																	}
-																)
-															: null}
 													</td>
 												</tr>
 											))}

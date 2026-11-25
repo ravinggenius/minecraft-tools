@@ -17,7 +17,6 @@ const deleteItemIdentityAction =
 		await itemIdentityModel.destroy(itemIdentityId);
 
 		revalidatePath(`/${locale}/command/item-identities`);
-		revalidatePath(`/${locale}/command/items`);
 		revalidatePath(`/${locale}/command/item-releases`);
 		revalidatePath(`/${locale}/compendium/items`);
 

@@ -17,7 +17,6 @@ const deleteItemStackSizeAction =
 		await itemStackSizeModel.destroy(itemStackSizeId);
 
 		revalidatePath(`/${locale}/command/item-stack-sizes`);
-		revalidatePath(`/${locale}/command/items`);
 		revalidatePath(`/${locale}/command/item-releases`);
 		revalidatePath(`/${locale}/compendium/items`);
 

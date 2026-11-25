@@ -29,7 +29,6 @@ const updateItemRarityAction =
 
 			revalidatePath(`/${locale}/command/item-rarities`);
 			revalidatePath(`/${locale}/command/item-rarities/${itemRarityId}`);
-			revalidatePath(`/${locale}/command/items`);
 			revalidatePath(`/${locale}/command/item-releases`);
 			revalidatePath(`/${locale}/compendium/items`);
 		} catch (error: unknown) {

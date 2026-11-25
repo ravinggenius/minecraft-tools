@@ -34,7 +34,6 @@ const updateItemStackSizeAction =
 			revalidatePath(
 				`/${locale}/command/item-stack-sizes/${itemStackSizeId}`
 			);
-			revalidatePath(`/${locale}/command/items`);
 			revalidatePath(`/${locale}/command/item-releases`);
 			revalidatePath(`/${locale}/compendium/items`);
 		} catch (error: unknown) {

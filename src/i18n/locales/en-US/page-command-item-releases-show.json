@@ -1,16 +1,27 @@
 {
   "metadata": {
-    "title": "Item Release"
+    "title": "Item"
   },
-
   "content": {
     "breadcrumb": {
-      "short-name": "{{identifier}} ({{version}}, $t(domains:release.edition.name, { \"context\": \"{{edition}}\" }))",
-      "short-name_is-variant": "{{identifier}} ({{variant}}) ({{version}}, $t(domains:release.edition.name, { \"context\": \"{{edition}}\" }))"
+      "short-name": "{{identifier}}",
+      "short-name_is-variant": "{{identifier}} ({{variant}})"
     },
-    "description": "Item Release",
+    "details-heading": "Details",
+    "releases-heading": "Version History",
+    "releases-empty": "No releases found.",
     "delete-cta": {
-      "label": "Delete Item Release"
+      "label": "Delete Item"
+    },
+    "changelog": {
+      "edition-heading": "$t(domains:release.edition.name, { \"context\": \"{{edition}}\" })",
+      "version": "Version",
+      "changes": "Changes",
+      "change-added": "Added",
+      "change-color": "Color: {{value}}",
+      "change-rarity": "Rarity: {{value}}",
+      "change-stackSize": "Stack size: {{value, number}}",
+      "change-translationKey": "Translation key: {{value}}"
     }
   }
 }

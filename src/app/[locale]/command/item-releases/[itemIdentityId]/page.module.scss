@@ -1,0 +1,49 @@
+.root {
+	display: grid;
+	gap: 1.5rem;
+}
+
+.formSection {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.details {
+	display: grid;
+	gap: 0.75rem;
+}
+
+.releases {
+	display: grid;
+	gap: 1rem;
+}
+
+.cycle {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.cycleHeading {
+	margin: 0;
+}
+
+.tableWrap {
+	overflow-x: auto;
+}
+
+.changelogTable {
+	border-collapse: collapse;
+	width: 100%;
+
+	th,
+	td {
+		border: 1px solid var(--color-border, #444);
+		padding: 0.5rem 0.75rem;
+		text-align: left;
+		vertical-align: top;
+	}
+
+	th {
+		font-weight: 600;
+	}
+}

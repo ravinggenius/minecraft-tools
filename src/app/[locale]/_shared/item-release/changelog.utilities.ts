@@ -1,5 +1,7 @@
 import { FlattenedItemRelease } from "@/domains/item-release/schema";
 
+import { Translate } from "./translate";
+
 export type DetailRange = Pick<
 	FlattenedItemRelease,
 	"color" | "rarity" | "stackSize" | "translationKey"
@@ -43,7 +45,7 @@ export const sameDetails = (
 
 export const groupDetailRanges = (
 	releases: ReadonlyArray<FlattenedItemRelease>
-): Array<DetailRange> => {
+) => {
 	const ranges: Array<DetailRange> = [];
 
 	for (const release of releases) {
@@ -68,7 +70,7 @@ export const groupDetailRanges = (
 
 export const buildDetailChangelog = (
 	releases: ReadonlyArray<FlattenedItemRelease>
-): Array<DetailChangelogEntry> => {
+) => {
 	const ranges = groupDetailRanges(releases);
 
 	return ranges
@@ -88,4 +90,83 @@ export const buildDetailChangelog = (
 			};
 		})
 		.reverse();
+};
+
+export const buildEditionChangelog = (
+	releases: ReadonlyArray<FlattenedItemRelease>
+) => {
+	const releasesByEdition = new Map<
+		FlattenedItemRelease["edition"],
+		Array<FlattenedItemRelease>
+	>();
+
+	for (const release of releases) {
+		const editionReleases = releasesByEdition.get(release.edition);
+
+		if (editionReleases) {
+			editionReleases.push(release);
+		} else {
+			releasesByEdition.set(release.edition, [release]);
+		}
+	}
+
+	return Array.from(releasesByEdition, ([edition, editionReleases]) => ({
+		edition,
+		changelog: buildDetailChangelog(editionReleases)
+	})).sort((a, b) => a.edition.localeCompare(b.edition));
+};
+
+export const detailChangeValue = (
+	entry: DetailChangelogEntry,
+	field: DetailChangeField,
+	tResults: Translate
+): string | null => {
+	switch (field) {
+		case "color":
+			return entry.color
+				? tResults("colors.value", { color: entry.color })
+				: null;
+		case "rarity":
+			return tResults("rarities.value", { rarity: entry.rarity });
+		case "stackSize":
+			return tResults("stack-sizes.value", {
+				stackSize: entry.stackSize
+			});
+		case "translationKey":
+			return entry.translationKey
+				? tResults("translation-keys.value", {
+						translationKey: entry.translationKey
+					})
+				: null;
+		default: {
+			const _exhaustive: never = field;
+			throw new Error(
+				`Unhandled detail change field: ${_exhaustive as string}`
+			);
+		}
+	}
+};
+
+export const buildDetailChangesText = (
+	entry: DetailChangelogEntry,
+	t: Translate,
+	tResults: Translate
+) => {
+	const changes = entry.changes
+		.map((field) => {
+			const value = detailChangeValue(entry, field, tResults);
+
+			return value ? t(`changelog.change-${field}`, { value }) : null;
+		})
+		.filter((value): value is string => Boolean(value));
+
+	const changeText = changes.join(", ");
+
+	if (!entry.isInitial) {
+		return changeText;
+	}
+
+	const added = t("changelog.change-added");
+
+	return changeText ? `${added}: ${changeText}` : added;
 };

@@ -683,4 +683,3 @@ export const listFlattenedByItemIdentityId = async (
 			id ASC
 	`);
 };
-

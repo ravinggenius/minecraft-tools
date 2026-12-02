@@ -1,6 +1,8 @@
 import { parseISO } from "date-fns";
 import { ComponentProps } from "react";
 
+import { buildItemDetailPairs } from "@/app/[locale]/_shared/item-release/details.utilities";
+import { editionWrappedNodes } from "@/app/[locale]/_shared/item-release/edition-wrapped";
 import Anchor, { AnchorHref } from "@/components/Anchor/Anchor";
 import { Field } from "@/components/DataTable/DataTable";
 import SearchResults from "@/components/SearchResults/SearchResults";
@@ -9,8 +11,6 @@ import { NormalizedItemRelease } from "@/domains/item-release/schema";
 import { loadPageTranslations } from "@/i18n/server";
 import { SupportedLocale } from "@/i18n/settings";
 import { confirmAuthorization } from "@/library/authorization";
-
-import { editionWrappedNodes, editionWrappedText } from "./edition-wrapped";
 
 export default async function PageSearchResultsNormalized({
 	className,
@@ -47,135 +47,9 @@ export default async function PageSearchResultsNormalized({
 								? (`${itemHrefPrefix}/${itemRelease.itemIdentityId}` as AnchorHref<unknown>)
 								: undefined
 						}
-						pairs={[
-							{
-								key: t("identifier.label"),
-								value: t("identifier.value", {
-									identifier: itemRelease.identifier
-								}),
-								isHighlighted: true,
-								isLarge: true
-							},
-							itemRelease.isVariant
-								? {
-										key: t("variant.label"),
-										value: t("variant.value", {
-											variant: itemRelease.variant
-										})
-									}
-								: undefined,
-							itemRelease.colors
-								? {
-										key: t("colors.label"),
-										value: editionWrappedText(
-											t,
-											itemRelease.colors,
-											"colors",
-											"color"
-										)
-									}
-								: undefined,
-							{
-								key: t("rarities.label"),
-								value: editionWrappedText(
-									t,
-									itemRelease.rarities,
-									"rarities",
-									"rarity"
-								)
-							},
-							{
-								key: t("stack-sizes.label"),
-								value: editionWrappedText(
-									t,
-									itemRelease.stackSizes,
-									"stack-sizes",
-									"stackSize"
-								)
-							},
-							itemRelease.translationKeys
-								? {
-										key: t("translation-keys.label"),
-										value: editionWrappedText(
-											t,
-											itemRelease.translationKeys,
-											"translation-keys",
-											"translationKey"
-										),
-										isLarge: true
-									}
-								: undefined,
-							{
-								id: "added-versions",
-								key: t("added-versions.label"),
-								value: editionWrappedText(
-									t,
-									itemRelease.addedVersions,
-									"added-versions",
-									"version"
-								)
-							},
-							itemRelease.removedVersions
-								? {
-										id: "removed-versions",
-										key: t("removed-versions.label"),
-										value: editionWrappedText(
-											t,
-											itemRelease.removedVersions,
-											"removed-versions",
-											"version"
-										)
-									}
-								: undefined,
-							{
-								key: t("editions.label"),
-								value: itemRelease.editions.map((edition) =>
-									t("editions.value", { edition })
-								)
-							},
-							{
-								id: "cycles-count",
-								key: t("cycles-count.label"),
-								value: t("cycles-count.value", {
-									count: itemRelease.cyclesCount
-								})
-							},
-							{
-								key: t("releases-count.label"),
-								value: t("releases-count.value", {
-									count: itemRelease.releasesCount
-								})
-							},
-							{
-								key: t("first-production-released-on.label"),
-								value: t("first-production-released-on.value", {
-									context:
-										itemRelease.firstProductionReleasedOn
-											? undefined
-											: "upcoming",
-									firstProductionReleasedOn:
-										itemRelease.firstProductionReleasedOn
-											? parseISO(
-													itemRelease.firstProductionReleasedOn
-												)
-											: undefined
-								})
-							},
-							mayEditItemReleases
-								? {
-										key: t("is-available-for-tools.label"),
-										value: t(
-											"is-available-for-tools.value",
-											{
-												context:
-													itemRelease.isAvailableForTools
-														? "yes"
-														: "no"
-											}
-										)
-									}
-								: undefined
-						]}
+						pairs={buildItemDetailPairs(itemRelease, t, {
+							includeAvailability: mayEditItemReleases
+						})}
 						title={t("list.card.title", {
 							context: itemRelease.isVariant
 								? "is-variant"

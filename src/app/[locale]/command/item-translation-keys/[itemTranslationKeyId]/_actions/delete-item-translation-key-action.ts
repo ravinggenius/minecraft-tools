@@ -17,7 +17,6 @@ const deleteItemTranslationKeyAction =
 		await itemTranslationKeyModel.destroy(itemTranslationKeyId);
 
 		revalidatePath(`/${locale}/command/item-translation-keys`);
-		revalidatePath(`/${locale}/command/items`);
 		revalidatePath(`/${locale}/command/item-releases`);
 		revalidatePath(`/${locale}/compendium/items`);
 

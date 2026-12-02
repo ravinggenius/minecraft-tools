@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "title": "Item"
+  },
+
+  "content": {
+    "breadcrumb": {
+      "short-name": "{{identifier}}",
+      "short-name_is-variant": "{{identifier}} ({{variant}})"
+    },
+    "details-heading": "Details",
+    "releases-heading": "Version History",
+    "releases-empty": "No releases found.",
+    "changelog": {
+      "edition-heading": "$t(domains:release.edition.name, { \"context\": \"{{edition}}\" })",
+      "version": "Version",
+      "changes": "Changes",
+      "change-added": "Added",
+      "change-color": "Color: {{value}}",
+      "change-rarity": "Rarity: {{value}}",
+      "change-stackSize": "Stack size: {{value, number}}",
+      "change-translationKey": "Translation key: {{value}}"
+    }
+  }
+}

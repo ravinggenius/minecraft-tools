@@ -40,7 +40,6 @@ const updateItemTranslationKeyAction =
 			revalidatePath(
 				`/${locale}/command/item-translation-keys/${itemTranslationKeyId}`
 			);
-			revalidatePath(`/${locale}/command/items`);
 			revalidatePath(`/${locale}/command/item-releases`);
 			revalidatePath(`/${locale}/compendium/items`);
 		} catch (error: unknown) {

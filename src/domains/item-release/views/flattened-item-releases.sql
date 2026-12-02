@@ -3,6 +3,7 @@ SELECT
 	irr.id,
 	irr.release_id,
 	i.id AS item_id,
+	i.item_identity_id,
 	ii.identifier,
 	ii.variant,
 	ii.is_variant,

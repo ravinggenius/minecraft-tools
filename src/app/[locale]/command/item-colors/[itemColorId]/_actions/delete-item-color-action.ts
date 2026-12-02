@@ -16,7 +16,6 @@ const deleteItemColorAction = (itemColorId: ItemColor["id"]) => async () => {
 	await itemColorModel.destroy(itemColorId);
 
 	revalidatePath(`/${locale}/command/item-colors`);
-	revalidatePath(`/${locale}/command/items`);
 	revalidatePath(`/${locale}/command/item-releases`);
 	revalidatePath(`/${locale}/compendium/items`);
 

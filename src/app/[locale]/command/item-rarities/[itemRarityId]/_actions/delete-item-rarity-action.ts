@@ -16,7 +16,6 @@ const deleteItemRarityAction = (itemRarityId: ItemRarity["id"]) => async () => {
 	await itemRarityModel.destroy(itemRarityId);
 
 	revalidatePath(`/${locale}/command/item-rarities`);
-	revalidatePath(`/${locale}/command/items`);
 	revalidatePath(`/${locale}/command/item-releases`);
 	revalidatePath(`/${locale}/compendium/items`);
 

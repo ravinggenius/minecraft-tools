@@ -29,7 +29,6 @@ const updateItemColorAction =
 
 			revalidatePath(`/${locale}/command/item-colors`);
 			revalidatePath(`/${locale}/command/item-colors/${itemColorId}`);
-			revalidatePath(`/${locale}/command/items`);
 			revalidatePath(`/${locale}/command/item-releases`);
 			revalidatePath(`/${locale}/compendium/items`);
 		} catch (error: unknown) {

@@ -34,6 +34,7 @@ export const get = async (itemReleaseId: ItemRelease["id"]) => {
 			id,
 			release_id,
 			item_id,
+			item_identity_id,
 			identifier,
 			variant,
 			is_variant,
@@ -122,6 +123,17 @@ export const destroy = async (itemReleaseId: ItemRelease["id"]) => {
 	return (await pool).any(sql.type(VOID)`
 		DELETE FROM item_releases
 		WHERE id = ${itemReleaseId}
+	`);
+};
+
+export const destroyByItemIdentityId = async (
+	itemIdentityId: NormalizedItemRelease["itemIdentityId"]
+) => {
+	await enforceAuthorization(["destroy", "any", "item-release"]);
+
+	return (await pool).any(sql.type(VOID)`
+		DELETE FROM item_identities
+		WHERE id = ${itemIdentityId}
 	`);
 };
 
@@ -235,6 +247,7 @@ export const searchFlattened = async ({
 			id,
 			release_id,
 			item_id,
+			item_identity_id,
 			identifier,
 			variant,
 			is_variant,
@@ -297,6 +310,13 @@ export const searchNormalized = async ({
 							SELECT TRUE
 							FROM jsonb_array_elements_text(cycle_names) AS cycle_name
 							WHERE cycle_name::citext LIKE ANY(${sql.array(includeText, "citext")})
+						)
+					`,
+					sql.fragment`
+						EXISTS (
+							SELECT TRUE
+							FROM jsonb_array_elements_text(versions) AS release_version
+							WHERE release_version::citext LIKE ANY(${sql.array(includeText, "citext")})
 						)
 					`
 				])
@@ -417,7 +437,7 @@ export const searchNormalized = async ({
 	const dataQuery = sql.type(NORMALIZED_ITEM_RELEASE)`
 		SELECT
 			id,
-			item_id,
+			item_identity_id,
 			identifier,
 			variant,
 			is_variant,
@@ -425,11 +445,13 @@ export const searchNormalized = async ({
 			rarities,
 			stack_sizes,
 			translation_keys,
+			added_versions,
+			removed_versions,
 			editions,
 			cycles_count,
 			cycle_names,
 			releases_count,
-			releases,
+			versions,
 			first_production_released_on,
 			is_available_for_tools
 		FROM
@@ -577,3 +599,87 @@ export const doImport = async (itemRelease: ImportItemRelease) =>
 				updated_at = DEFAULT
 		`
 	);
+
+export const getNormalized = async (
+	itemIdentityId: NormalizedItemRelease["itemIdentityId"]
+) => {
+	const mayReadAny = await confirmAuthorization([
+		"read",
+		"any",
+		"item-release"
+	]);
+
+	return (await pool).maybeOne(sql.type(NORMALIZED_ITEM_RELEASE)`
+		SELECT
+			id,
+			item_identity_id,
+			identifier,
+			variant,
+			is_variant,
+			colors,
+			rarities,
+			stack_sizes,
+			translation_keys,
+			added_versions,
+			removed_versions,
+			editions,
+			cycles_count,
+			cycle_names,
+			releases_count,
+			versions,
+			first_production_released_on,
+			is_available_for_tools
+		FROM
+			normalized_item_releases
+		WHERE
+			${sql.and([
+				sql.fragment`item_identity_id = ${itemIdentityId}`,
+				mayReadAny
+					? undefined
+					: sql.fragment`is_available_for_tools = ${true}`
+			])}
+	`);
+};
+
+export const listFlattenedByItemIdentityId = async (
+	itemIdentityId: FlattenedItemRelease["itemIdentityId"]
+) => {
+	const mayReadAny = await confirmAuthorization([
+		"read",
+		"any",
+		"item-release"
+	]);
+
+	return (await pool).any(sql.type(FLATTENED_ITEM_RELEASE)`
+		SELECT
+			id,
+			release_id,
+			item_id,
+			item_identity_id,
+			identifier,
+			variant,
+			is_variant,
+			color,
+			rarity,
+			stack_size,
+			translation_key,
+			edition,
+			cycle_name,
+			version,
+			first_production_released_on,
+			is_available_for_tools
+		FROM
+			flattened_item_releases
+		WHERE
+			${sql.and([
+				sql.fragment`item_identity_id = ${itemIdentityId}`,
+				mayReadAny
+					? undefined
+					: sql.fragment`is_available_for_tools = ${true}`
+			])}
+		ORDER BY
+			edition ASC,
+			first_production_released_on ASC NULLS LAST,
+			id ASC
+	`);
+};

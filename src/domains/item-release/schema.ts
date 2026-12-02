@@ -33,6 +33,7 @@ export const FLATTENED_ITEM_RELEASE = ITEM_RELEASE.pick({
 	itemId: true
 })
 	.extend({
+		itemIdentityId: ITEM_IDENTITY.shape.id,
 		cycleName: RELEASE_CYCLE.shape.name,
 		firstProductionReleasedOn:
 			PLATFORM_RELEASE.shape.productionReleasedOn.nullish(),
@@ -114,29 +115,32 @@ const EDITION_WRAPPED = <T>(schema: ZodType<T>): ZodType<EditionWrapped<T>> =>
 		})
 	]);
 
+// A single item identity (identifier/variant) and the item releases that
+// refer to it.
+//
+// Item details are merged per edition and taken from the latest item release for
+// that identity in each edition. Added/removed are the per-edition version
+// bounds for the identity's presence in the game.
 export const NORMALIZED_ITEM_RELEASE = ITEM_IDENTITY.pick({
 	identifier: true,
 	variant: true,
 	isVariant: true
 }).extend({
-	id: ITEM.shape.id,
-	itemId: ITEM.shape.id,
+	id: ITEM_IDENTITY.shape.id,
+	itemIdentityId: ITEM_IDENTITY.shape.id,
 	colors: EDITION_WRAPPED(ITEM_COLOR.shape.identifier).nullish(),
 	rarities: EDITION_WRAPPED(ITEM_RARITY.shape.identifier),
 	stackSizes: EDITION_WRAPPED(ITEM_STACK_SIZE.shape.identifier),
 	translationKeys: EDITION_WRAPPED(
 		ITEM_TRANSLATION_KEY.shape.identifier
 	).nullish(),
+	addedVersions: EDITION_WRAPPED(RELEASE.shape.version),
+	removedVersions: EDITION_WRAPPED(RELEASE.shape.version).nullish(),
 	editions: z.array(EDITION),
 	cyclesCount: z.int().nonnegative(),
-	cycleNames: z.array(RELEASE_CYCLE.shape.name),
+	cycleNames: z.array(RELEASE_CYCLE.shape.name).nullish(),
 	releasesCount: z.int().nonnegative(),
-	releases: z.array(
-		RELEASE.pick({
-			edition: true,
-			version: true
-		})
-	),
+	versions: z.array(RELEASE.shape.version),
 	firstProductionReleasedOn:
 		PLATFORM_RELEASE.shape.productionReleasedOn.nullish(),
 	isAvailableForTools: RELEASE.shape.isAvailableForTools

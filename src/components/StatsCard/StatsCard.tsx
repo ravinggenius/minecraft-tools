@@ -11,6 +11,7 @@ type Link = { href: string; text: string; isExternal: boolean };
 type Range = { min: number; max: number };
 
 interface KeyValuePair {
+	id?: string;
 	key: string;
 	value: string | Array<string> | Link | Range;
 	isHighlighted?: boolean;
@@ -63,7 +64,7 @@ export default function StatsCard<HREF>({
 								className={styles.pair}
 								data-highlight={pair.isHighlighted}
 								data-size={pair.isLarge ? "large" : undefined}
-								key={pair.key}
+								key={pair.id ?? pair.key}
 							>
 								<dt className={styles.key}>{pair.key}</dt>
 

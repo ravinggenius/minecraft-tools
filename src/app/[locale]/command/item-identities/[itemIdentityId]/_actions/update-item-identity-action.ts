@@ -34,7 +34,6 @@ const updateItemIdentityAction =
 			revalidatePath(
 				`/${locale}/command/item-identities/${itemIdentityId}`
 			);
-			revalidatePath(`/${locale}/command/items`);
 			revalidatePath(`/${locale}/command/item-releases`);
 			revalidatePath(`/${locale}/compendium/items`);
 		} catch (error: unknown) {

@@ -4,7 +4,9 @@
 -- edition and taken from the latest item release for that identity in each
 -- edition. Release details are merged per edition: added is the earliest
 -- version the identity appears in, removed is the first version after its last
--- appearance when it is not present in the edition's latest release.
+-- production appearance when it is not present in the edition's latest
+-- production release. Identities that only appear in upcoming releases have
+-- not been removed.
 CREATE VIEW public.normalized_item_releases AS
 WITH
 	fir AS (
@@ -86,7 +88,8 @@ WITH
 			lp.item_identity_id,
 			lp.edition,
 			CASE
-				WHEN fl.id IS NULL THEN (
+				WHEN fl.id IS NULL
+				AND lp.first_production_released_on IS NOT NULL THEN (
 					SELECT
 						nr2.version
 					FROM
@@ -98,10 +101,6 @@ WITH
 							OR (
 								nr2.first_production_released_on = lp.first_production_released_on
 								AND nr2.id > lp.release_id
-							)
-							OR (
-								lp.first_production_released_on IS NULL
-								AND nr2.first_production_released_on IS NOT NULL
 							)
 						)
 					ORDER BY

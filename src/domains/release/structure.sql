@@ -32,22 +32,27 @@ CREATE TABLE public.platform_releases (
 CREATE FUNCTION public.update_release_flags () RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
 	IF pg_trigger_depth() = 1 THEN
-		WITH latest AS (
-			SELECT
-				r.id,
-				ROW_NUMBER() OVER (
-					PARTITION BY r.edition
-					ORDER BY min(pr.production_released_on) DESC
-				) = 1 AS is_latest
-			FROM releases AS r
-			INNER JOIN platform_releases AS pr ON r.id = pr.release_id
-			GROUP BY r.id
-		)
-		UPDATE releases
+		WITH
+			latest AS (
+				SELECT
+					r.id,
+					ROW_NUMBER() OVER (
+						PARTITION BY r.edition
+						ORDER BY min(pr.production_released_on) DESC
+					) = 1 AS is_latest
+				FROM releases AS r
+				INNER JOIN platform_releases AS pr ON r.id = pr.release_id
+				GROUP BY r.id
+			)
+		UPDATE releases AS r
 		SET
-			is_latest = latest.is_latest
-		FROM latest
-		WHERE releases.id = latest.id;
+			is_latest = coalesce(latest.is_latest, FALSE)
+		FROM
+			releases AS target
+			LEFT JOIN latest ON latest.id = target.id
+		WHERE
+			r.id = target.id
+			AND r.is_latest IS DISTINCT FROM coalesce(latest.is_latest, FALSE);
 	END IF;
 
 	RETURN NEW;
@@ -56,4 +61,8 @@ $$;
 
 CREATE TRIGGER trigger_update_release_flags
 AFTER INSERT OR UPDATE OR DELETE ON public.releases FOR EACH ROW
+EXECUTE FUNCTION public.update_release_flags ();
+
+CREATE TRIGGER trigger_update_release_flags_from_platform_releases
+AFTER INSERT OR UPDATE OR DELETE ON public.platform_releases FOR EACH ROW
 EXECUTE FUNCTION public.update_release_flags ();

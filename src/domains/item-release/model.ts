@@ -126,17 +126,6 @@ export const destroy = async (itemReleaseId: ItemRelease["id"]) => {
 	`);
 };
 
-export const destroyByItemIdentityId = async (
-	itemIdentityId: NormalizedItemRelease["itemIdentityId"]
-) => {
-	await enforceAuthorization(["destroy", "any", "item-release"]);
-
-	return (await pool).any(sql.type(VOID)`
-		DELETE FROM item_identities
-		WHERE id = ${itemIdentityId}
-	`);
-};
-
 const commonSearchConditions = async ({
 	include,
 	exclude

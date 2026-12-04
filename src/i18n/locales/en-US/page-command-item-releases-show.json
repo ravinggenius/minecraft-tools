@@ -10,9 +10,6 @@
     "details-heading": "Details",
     "releases-heading": "Version History",
     "releases-empty": "No releases found.",
-    "delete-cta": {
-      "label": "Delete Item"
-    },
     "changelog": {
       "edition-heading": "$t(domains:release.edition.name, { \"context\": \"{{edition}}\" })",
       "version": "Version",

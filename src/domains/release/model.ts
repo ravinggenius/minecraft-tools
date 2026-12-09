@@ -8,6 +8,7 @@ import { COUNT, SearchParams, SearchResults } from "@/library/search";
 import { VOID } from "@/services/datastore-service/schema";
 import { pool, sql } from "@/services/datastore-service/service";
 
+import { PLATFORM } from "../platform/schema";
 import { RELEASE_CYCLE } from "../release-cycle/schema";
 
 import {
@@ -394,8 +395,8 @@ export const listByEdition = async <T extends Release["edition"]>(edition: T) =>
 			first_production_released_on ASC
 	`);
 
-export const doImport = async (release: ImportRelease) => {
-	return (await pool).transaction(async (tx) => {
+export const doImport = async (release: ImportRelease) =>
+	(await pool).transaction(async (tx) => {
 		const releaseId = await tx.oneFirst(sql.type(
 			RELEASE.pick({ id: true })
 		)`
@@ -444,52 +445,68 @@ export const doImport = async (release: ImportRelease) => {
 				id
 		`);
 
-		const results = await Promise.allSettled(
-			Object.entries(release.platformsCondensed)
-				.filter(
-					([productionReleasedOn]) =>
-						productionReleasedOn !== UPCOMING.value
-				)
-				.map(([productionReleasedOn, names]) =>
-					tx.query(sql.type(VOID)`
-						WITH
-							the_platforms AS (
-								INSERT INTO
-									platforms (name)
-								SELECT
-									${sql.unnest(
-										names.map((name) => [name]),
-										["text"]
-									)}
-								ON CONFLICT (name) DO UPDATE
-								SET
-									updated_at = DEFAULT
-								RETURNING
-									id
-							)
-						INSERT INTO
-							platform_releases (release_id, platform_id, production_released_on)
+		const platforms = Object.entries(release.platformsCondensed).flatMap(
+			([productionReleasedOn, names]) =>
+				productionReleasedOn === UPCOMING.value
+					? []
+					: names.map((name) => ({
+							name,
+							productionReleasedOn
+						}))
+		);
+
+		const platformReleases = await tx.any(
+			sql.type(
+				z.object({
+					name: PLATFORM.shape.name,
+					productionReleasedOn:
+						PLATFORM_RELEASE.shape.productionReleasedOn
+				})
+			)`
+				WITH
+					input (name, production_released_on) AS (
+						SELECT * FROM ${sql.unnest(
+							platforms.map(({ name, productionReleasedOn }) => [
+								name,
+								productionReleasedOn
+							]),
+							["text", "date"]
+						)}
+					),
+					the_platforms AS (
+						INSERT INTO platforms (name)
+						SELECT DISTINCT name FROM input
+						ON CONFLICT (name) DO UPDATE
+						SET updated_at = DEFAULT
+						RETURNING
+							id,
+							name
+					),
+					the_platform_releases AS (
+						INSERT INTO platform_releases (release_id, platform_id, production_released_on)
 						SELECT
 							${releaseId},
 							p.id,
-							${sql.date(new Date(productionReleasedOn))}
+							i.production_released_on
 						FROM
 							the_platforms AS p
+						INNER JOIN input AS i ON i.name = p.name
 						ON CONFLICT (release_id, platform_id) DO UPDATE
 						SET
 							updated_at = DEFAULT,
-							production_released_on = ${sql.date(new Date(productionReleasedOn))}
-					`)
-				)
+							production_released_on = EXCLUDED.production_released_on
+						RETURNING
+							platform_id,
+							production_released_on
+					)
+				SELECT
+					p.name,
+					r.production_released_on
+				FROM
+					the_platform_releases AS r
+				INNER JOIN the_platforms AS p ON p.id = r.platform_id
+			`
 		);
 
-		const failure = results.find(
-			(result): result is PromiseRejectedResult =>
-				result.status === "rejected"
-		);
-
-		if (failure) {
-			throw failure.reason;
-		}
+		return { platformReleases, releaseId };
 	});
-};

@@ -444,44 +444,52 @@ export const doImport = async (release: ImportRelease) => {
 				id
 		`);
 
-		const rainbow = Object.entries(release.platformsCondensed).map(
-			async ([productionReleasedOn, names]) => {
-				if (productionReleasedOn === UPCOMING.value) {
-					return;
-				}
-
-				return tx.one(sql.type(VOID)`
-					WITH
-						the_platforms AS (
-							INSERT INTO
-								platforms (name)
-							SELECT
-								${sql.unnest(
-									names.map((name) => [name]),
-									["text"]
-								)}
-							ON CONFLICT (name) DO UPDATE
-							SET
-								updated_at = DEFAULT
-							RETURNING
-								id
-						)
-					INSERT INTO
-						platform_releases (release_id, platform_id, production_released_on)
-					SELECT
-						${releaseId},
-						p.id,
-						${sql.date(new Date(productionReleasedOn))}
-					FROM
-						the_platforms AS p
-					ON CONFLICT (release_id, platform_id) DO UPDATE
-					SET
-						updated_at = DEFAULT,
-						production_released_on = ${sql.date(new Date(productionReleasedOn))}
-				`);
-			}
+		const results = await Promise.allSettled(
+			Object.entries(release.platformsCondensed)
+				.filter(
+					([productionReleasedOn]) =>
+						productionReleasedOn !== UPCOMING.value
+				)
+				.map(([productionReleasedOn, names]) =>
+					tx.query(sql.type(VOID)`
+						WITH
+							the_platforms AS (
+								INSERT INTO
+									platforms (name)
+								SELECT
+									${sql.unnest(
+										names.map((name) => [name]),
+										["text"]
+									)}
+								ON CONFLICT (name) DO UPDATE
+								SET
+									updated_at = DEFAULT
+								RETURNING
+									id
+							)
+						INSERT INTO
+							platform_releases (release_id, platform_id, production_released_on)
+						SELECT
+							${releaseId},
+							p.id,
+							${sql.date(new Date(productionReleasedOn))}
+						FROM
+							the_platforms AS p
+						ON CONFLICT (release_id, platform_id) DO UPDATE
+						SET
+							updated_at = DEFAULT,
+							production_released_on = ${sql.date(new Date(productionReleasedOn))}
+					`)
+				)
 		);
 
-		return Promise.allSettled(rainbow);
+		const failure = results.find(
+			(result): result is PromiseRejectedResult =>
+				result.status === "rejected"
+		);
+
+		if (failure) {
+			throw failure.reason;
+		}
 	});
 };

@@ -8,6 +8,7 @@ import { ITEM_STACK_SIZE } from "@/domains/item-stack-size/schema";
 import { ITEM_TRANSLATION_KEY } from "@/domains/item-translation-key/schema";
 import * as releaseModel from "@/domains/release/model";
 import { Edition, EDITION, IMPORT_RELEASE } from "@/domains/release/schema";
+import { settleSequentially } from "@/library/settle-sequentially";
 import rawImportItems from "@/services/datastore-service/fixtures/item-releases.json" with { type: "json" };
 
 const EDITION_VALUE_OF = <TValue>(
@@ -74,7 +75,7 @@ const RELEASES_BY_EDITION = {
 	java: await releaseModel.listByEdition("java")
 };
 
-rawImportItems
+const itemReleases = rawImportItems
 	.flatMap((rawItemRelease) =>
 		EDITION.options.map((edition) => {
 			if (
@@ -151,9 +152,31 @@ rawImportItems
 
 			throw error;
 		}
-	})
-	.reduce(
-		(memo, itemRelease) =>
-			memo.then(() => itemReleaseModel.doImport(itemRelease)),
-		Promise.resolve([]) as ReturnType<typeof itemReleaseModel.doImport>
+	});
+
+const results = await settleSequentially(
+	itemReleases,
+	itemReleaseModel.doImport
+);
+
+const failures = results.flatMap((result, index) => {
+	const item = itemReleases[index];
+
+	return result.status === "rejected"
+		? [
+				{
+					label: `${item.identifier}${item.variant ? ` (${item.variant})` : ""}`,
+					reason: result.reason
+				}
+			]
+		: [];
+});
+
+if (failures.length > 0) {
+	throw new AggregateError(
+		failures.map(({ reason }) => reason),
+		`Failed to import item releases:\n${failures
+			.map(({ label }) => `- ${label}`)
+			.join("\n")}`
 	);
+}

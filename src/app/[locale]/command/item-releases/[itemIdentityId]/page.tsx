@@ -3,19 +3,14 @@ import { notFound } from "next/navigation";
 
 import ItemReleaseChangelog from "@/app/[locale]/_shared/item-release/changelog";
 import ItemIdentityDetails from "@/app/[locale]/_shared/item-release/details";
-import ActionButton from "@/components/ActionButton/ActionButton";
 import BreadcrumbTrailPortal from "@/components/BreadcrumbTrail/BreadcrumbTrailPortal";
 import { ITEM_IDENTITY } from "@/domains/item-identity/schema";
 import * as itemReleaseModel from "@/domains/item-release/model";
 import { loadPageTranslations } from "@/i18n/server";
-import {
-	confirmAuthorization,
-	enforceAuthorization
-} from "@/library/authorization";
+import { enforceAuthorization } from "@/library/authorization";
 import { buildBreadcrumbsWithPrefix } from "@/library/breadcrumbs";
 import { ensureParams, LOCALE_PARAMS as PARAMS } from "@/library/route-meta";
 
-import deleteItemReleaseAction from "./_actions/delete-item-release-action";
 import styles from "./page.module.scss";
 
 export const generateMetadata = async ({
@@ -69,12 +64,6 @@ export default async function Page({
 
 	const releases = releasesResult.value;
 
-	const canDestroy = await confirmAuthorization([
-		"destroy",
-		"any",
-		"item-release"
-	]);
-
 	const { t } = await loadPageTranslations(
 		locale,
 		"page-command-item-releases-show",
@@ -111,15 +100,7 @@ export default async function Page({
 					locale={locale}
 					t={t}
 					tResults={tResults}
-				>
-					{canDestroy ? (
-						<ActionButton
-							action={deleteItemReleaseAction(itemIdentityId)}
-							label={t("delete-cta.label")}
-							variant="inline"
-						/>
-					) : null}
-				</ItemIdentityDetails>
+				/>
 
 				<ItemReleaseChangelog
 					releases={releases}

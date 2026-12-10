@@ -4,29 +4,6 @@
 	z-index: 1;
 }
 
-.auth {
-	align-items: center;
-	display: flex;
-	flex-direction: row;
-	grid-area: auth;
-	justify-self: end;
-	z-index: 1;
-}
-
-.toggle-state {
-	display: none;
-}
-
-.toggle-label {
-	.toggle-state:not(:checked) ~ &--opened {
-		display: none;
-	}
-
-	.toggle-state:checked ~ &--closed {
-		display: none;
-	}
-}
-
 .toggle {
 	color: var(--color-special-coal);
 	grid-area: toggle;
@@ -35,27 +12,69 @@
 	z-index: 1;
 }
 
+.toggle-icon {
+	display: block;
+}
+
 .tree-root {
 	block-size: fit-content;
 	inline-size: fit-content;
 }
 
-.wrapper {
-	align-items: center;
-	background-color: inherit;
-	block-size: 100vh;
-	display: none;
-	flex-direction: column;
-	grid-area: tree;
-	justify-content: center;
-	inset-block-start: 0;
-	inset-inline: 0;
-	margin-inline: auto;
-	position: absolute;
+.menu {
+	background-color: var(--color-special-snow);
+	block-size: 100dvh;
+	border: 0;
+	color: inherit;
+	inline-size: 100%;
+	inset: 0;
+	margin: 0;
+	max-block-size: none;
+	max-inline-size: none;
+	padding: 0;
+	position: fixed;
 }
 
-.toggle:has(.toggle-state:checked) + .wrapper {
+.menu[open] {
+	display: grid;
+	grid-template-rows: auto 1fr;
+}
+
+.menu::backdrop {
+	background-color: var(--color-special-snow);
+}
+
+.menu-header {
+	align-items: center;
 	display: flex;
+	inline-size: 100%;
+	justify-content: flex-end;
+	margin-inline: auto;
+	max-inline-size: 612px;
+	padding-inline: 2rem;
+}
+
+.menu-body {
+	align-items: center;
+	display: flex;
+	flex-direction: column;
+	gap: 2rem;
+	justify-content: center;
+	overflow: auto;
+	padding: 4rem;
+}
+
+.menu-close {
+	color: var(--color-special-coal);
+}
+
+.menu-close-icon {
+	display: block;
+}
+
+.menu :focus-visible {
+	outline: 3px solid var(--color-blue-600);
+	outline-offset: 2px;
 }
 
 .deck {
@@ -63,8 +82,6 @@
 	background-color: var(--color-special-snow);
 	column-gap: 20px;
 	display: grid;
-	grid-template-areas:
-		"header toggle"
-		"tree   tree";
+	grid-template-areas: "header toggle";
 	margin-block-end: 6rem;
 }

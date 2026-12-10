@@ -1,3 +1,4 @@
+import dedent from "dedent";
 import { z, ZodError, ZodType } from "zod/v4";
 
 import { ITEM_COLOR } from "@/domains/item-color/schema";
@@ -175,8 +176,9 @@ const failures = results.flatMap((result, index) => {
 if (failures.length > 0) {
 	throw new AggregateError(
 		failures.map(({ reason }) => reason),
-		`Failed to import item releases:\n${failures
-			.map(({ label }) => `- ${label}`)
-			.join("\n")}`
+		dedent`
+			Failed to import item releases:
+			${failures.map(({ label }) => `- ${label}`).join("\n")}
+		`.trim()
 	);
 }

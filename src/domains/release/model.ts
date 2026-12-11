@@ -177,7 +177,9 @@ export const update = async (releaseId: Release["id"], attrs: ReleaseAttrs) => {
 export const destroy = async (releaseId: Release["id"]) => {
 	await enforceAuthorization(["destroy", "any", "release"]);
 
-	(await pool).any(sql.type(VOID)`
+	await (
+		await pool
+	).any(sql.type(VOID)`
 		DELETE FROM releases
 		WHERE id = ${releaseId}
 	`);

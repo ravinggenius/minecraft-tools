@@ -31,3 +31,5 @@ CREATE TABLE public.permissions (
 	CONSTRAINT permissions_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles (id) ON UPDATE CASCADE ON DELETE CASCADE,
 	CONSTRAINT permissions_profile_id_subject_action_scope_auxiliary_key UNIQUE NULLS NOT DISTINCT (profile_id, subject, action, scope, auxiliary)
 );
+
+CREATE INDEX permissions_profile_id_key ON public.permissions (profile_id);

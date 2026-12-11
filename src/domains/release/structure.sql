@@ -29,6 +29,10 @@ CREATE TABLE public.platform_releases (
 	CONSTRAINT platform_releases_platform_id_release_id_key UNIQUE (platform_id, release_id)
 );
 
+CREATE INDEX releases_cycle_id_key ON public.releases (cycle_id);
+
+CREATE INDEX platform_releases_release_id_key ON public.platform_releases (release_id);
+
 CREATE FUNCTION public.update_release_flags () RETURNS TRIGGER LANGUAGE plpgsql AS $$
 BEGIN
 	IF pg_trigger_depth() = 1 THEN

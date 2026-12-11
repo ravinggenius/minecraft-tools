@@ -1,8 +1,8 @@
 import classNames from "classnames";
-import Link, { LinkProps } from "next/link";
 import { ComponentProps } from "react";
 
 import { Interactive } from "@/components/_/interactive/interactive";
+import AppLink, { AppLinkProps } from "@/components/AppLink/AppLink";
 
 import styles from "./Anchor.module.scss";
 
@@ -11,19 +11,19 @@ export default function Anchor<HREF>({
 	className,
 	variant,
 	...linkProps
-}: LinkProps<HREF> &
+}: AppLinkProps<HREF> &
 	Interactive & {
 		children: string;
 		className?: string;
 	}) {
 	return (
-		<Link
+		<AppLink
 			{...linkProps}
 			className={classNames(styles.anchor, className)}
 			data-variant={variant}
 		>
 			{children}
-		</Link>
+		</AppLink>
 	);
 }
 

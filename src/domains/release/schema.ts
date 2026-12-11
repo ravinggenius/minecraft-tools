@@ -15,7 +15,9 @@ export const RELEASE = z.object({
 	version: z.string().regex(/\d+(?:\.\d+){1,3}/),
 	cycleId: RELEASE_CYCLE.shape.id.optional(),
 	developmentReleasedOn: z.iso.date().nullish(),
-	changelog: z.url().nullish(),
+	// Admin- and import-supplied changelog links must not be able to execute
+	// script when they are rendered.
+	changelog: z.url({ protocol: /^https?$/ }).nullish(),
 	isAvailableForTools: z.coerce.boolean(),
 	isLatest: z.boolean().readonly()
 });

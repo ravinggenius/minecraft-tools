@@ -2,6 +2,7 @@ import { parseISO } from "date-fns";
 import { ComponentProps } from "react";
 
 import Anchor from "@/components/Anchor/Anchor";
+import AppLink, { AppLinkHref } from "@/components/AppLink/AppLink";
 import { Field } from "@/components/DataTable/DataTable";
 import SearchResults from "@/components/SearchResults/SearchResults";
 import StatsCard from "@/components/StatsCard/StatsCard";
@@ -174,9 +175,12 @@ export default async function PageSearchResultsNormalized({
 				<Field fieldPath="changelog" label={t("changelog.label")}>
 					{({ changelog }: NormalizedRelease) =>
 						changelog ? (
-							<a href={changelog} rel="noreferrer">
+							<AppLink
+								href={changelog as AppLinkHref<unknown>}
+								isExternal
+							>
 								{changelog}
-							</a>
+							</AppLink>
 						) : null
 					}
 				</Field>

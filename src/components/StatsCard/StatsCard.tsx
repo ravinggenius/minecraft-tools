@@ -1,6 +1,7 @@
 import classNames from "classnames";
 import { ComponentProps } from "react";
 
+import AppLink, { AppLinkHref } from "@/components/AppLink/AppLink";
 import Badge from "@/components/Badge/Badge";
 import Card from "@/components/Card/Card";
 
@@ -31,7 +32,13 @@ function ValueDisplay({ value }: { value: KeyValuePair["value"] }) {
 	if (Array.isArray(value)) {
 		return value.map((v, index) => <Badge key={index}>{v}</Badge>);
 	} else if (isLink(value)) {
-		return <a href={value.href}>{value.text}</a>;
+		const { href, text, ...linkProps } = value;
+
+		return (
+			<AppLink {...linkProps} href={href as AppLinkHref<unknown>}>
+				{text}
+			</AppLink>
+		);
 	} else if (isRange(value)) {
 		return `${value.min} - ${value.max}`;
 	} else {
@@ -45,7 +52,7 @@ export default function StatsCard<HREF>({
 	...cardProps
 }: Pick<
 	ComponentProps<typeof Card<HREF>>,
-	"edition" | "href" | "locale" | "title" | "variant"
+	"edition" | "href" | "isExternal" | "locale" | "title" | "variant"
 > & {
 	className?: string;
 	pairs: Array<KeyValuePair | null | undefined>;

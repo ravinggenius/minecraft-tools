@@ -1,7 +1,7 @@
 import classNames from "classnames";
-import Link, { LinkProps } from "next/link";
 import { ComponentProps, ReactNode } from "react";
 
+import AppLink, { AppLinkProps } from "@/components/AppLink/AppLink";
 import { loadPageTranslations } from "@/i18n/server";
 import { SupportedLocale } from "@/i18n/settings";
 
@@ -12,6 +12,7 @@ export default async function Card<HREF>({
 	className,
 	edition,
 	href,
+	isExternal,
 	locale,
 	title,
 	variant
@@ -19,11 +20,10 @@ export default async function Card<HREF>({
 	children: ReactNode;
 	className?: string;
 	edition?: "bedrock" | "java";
-	href?: LinkProps<HREF>["href"];
 	locale: SupportedLocale;
 	title?: string;
 	variant: "flat" | "low" | "high";
-}) {
+} & Partial<Pick<AppLinkProps<HREF>, "href" | "isExternal">>) {
 	const { t } = await loadPageTranslations(locale, "component-card");
 
 	return (
@@ -34,7 +34,11 @@ export default async function Card<HREF>({
 			{title ? (
 				<header className={styles.header}>
 					<h3 className={styles.title}>
-						{href ? <Link {...{ href }}>{title}</Link> : title}
+						{href ? (
+							<AppLink {...{ href, isExternal }}>{title}</AppLink>
+						) : (
+							title
+						)}
 					</h3>
 				</header>
 			) : null}

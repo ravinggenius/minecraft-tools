@@ -5,6 +5,11 @@ import FLEXIBLE_BOOL from "@/library/utility-schemas/flexible-boolean";
 export * from "./service-public";
 
 /**
+ * Shared secret that Vercel Cron sends as `Authorization: Bearer $CRON_SECRET`.
+ */
+export const cronSecret = z.string().min(1).parse(process.env.CRON_SECRET);
+
+/**
  * Postgres database connection URL. Can point to a connection pool
  */
 export const databaseUrl = z.url().parse(process.env.DATABASE_URL);

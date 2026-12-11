@@ -16,3 +16,5 @@ CREATE TABLE public.accounts (
 	CONSTRAINT accounts_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles (id) ON UPDATE CASCADE ON DELETE CASCADE,
 	CONSTRAINT accounts_email_key UNIQUE (email)
 );
+
+CREATE INDEX accounts_profile_id_key ON public.accounts (profile_id);

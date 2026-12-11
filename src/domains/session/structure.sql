@@ -7,3 +7,5 @@ CREATE TABLE public.sessions (
 	PRIMARY KEY (id),
 	CONSTRAINT sessions_account_id_fkey FOREIGN KEY (account_id) REFERENCES public.accounts (id) ON UPDATE CASCADE ON DELETE CASCADE
 );
+
+CREATE INDEX sessions_account_id_key ON public.sessions (account_id);

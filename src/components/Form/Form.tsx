@@ -1,3 +1,5 @@
+"use client";
+
 import { AnyFormApi } from "@tanstack/react-form";
 import classNames from "classnames";
 import NextForm from "next/form";

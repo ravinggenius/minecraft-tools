@@ -1,34 +1,34 @@
 import { Resource } from "./schemas";
 
 export const compendium: Resource = {
-	title: "Compendium",
+	key: "compendium",
 	href: ({ locale }) => `/${locale}/compendium`,
 	children: [
 		{
-			title: "Trades",
+			key: "trades",
 			href: ({ locale }) => `/${locale}/compendium/trades`
 		}
 	]
 };
 
 export const legacy: Resource = {
-	title: "Legacy",
+	key: "legacy",
 	href: ({ locale }) => `/${locale}/legacy`,
 	children: [
 		{
-			title: "Worlds",
+			key: "worlds",
 			href: ({ locale }) => `/${locale}/legacy/worlds`
 		}
 	]
 };
 
 export const worlds: Resource = {
-	title: "Worlds",
+	key: "worlds",
 	href: ({ locale }) => `/${locale}/worlds`
 };
 
 export const about: Resource = {
-	title: "About",
+	key: "about",
 	href: ({ locale }) => `/${locale}/about`
 };
 

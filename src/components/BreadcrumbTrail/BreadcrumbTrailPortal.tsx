@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { Crumb } from "@/library/breadcrumbs";
+import type { Crumb } from "@/library/breadcrumbs";
 
 import BreadcrumbTrail from "./BreadcrumbTrail";
 import { BREADCRUMB_TRAIL_ROOT_ID } from "./BreadcrumbTrailPortal.constants";

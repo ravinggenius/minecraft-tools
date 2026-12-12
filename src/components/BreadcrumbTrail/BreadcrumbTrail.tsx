@@ -1,7 +1,7 @@
 import classNames from "classnames";
 
 import Anchor from "@/components/Anchor/Anchor";
-import { Crumb, NestedCrumb } from "@/library/breadcrumbs";
+import type { Crumb, NestedCrumb } from "@/library/breadcrumbs";
 
 import styles from "./BreadcrumbTrail.module.scss";
 

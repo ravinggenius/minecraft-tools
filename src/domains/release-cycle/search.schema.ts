@@ -40,7 +40,7 @@ export const NORMALIZED_RELEASE_CYCLE = RELEASE_CYCLE.omit({
 	releasesCount: z.bigint().nonnegative(),
 	editions: z.array(RELEASE.shape.edition),
 	firstProductionReleasedOn:
-		PLATFORM_RELEASE.shape.productionReleasedOn.optional(),
+		PLATFORM_RELEASE.shape.productionReleasedOn.nullish(),
 	isAvailableForTools: RELEASE.shape.isAvailableForTools
 });
 

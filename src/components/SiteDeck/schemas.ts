@@ -7,14 +7,14 @@ interface PathParams {
 interface ResourceWithChildren {
 	children: Array<Resource>;
 	href: (pathParams: PathParams) => string;
-	title: string;
+	key: string;
 	description?: string;
 }
 
 interface ResourceWithoutChildren {
 	children?: Array<never>;
 	href: (pathParams: PathParams) => string;
-	title: string;
+	key: string;
 	description?: string;
 }
 

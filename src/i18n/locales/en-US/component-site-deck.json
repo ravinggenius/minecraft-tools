@@ -16,5 +16,29 @@
     "label_closed": "open table of contents",
     "label_opened": "close table of contents",
     "menu": "Table of contents"
+  },
+  "navigation-tree": {
+    "compendium": {
+      "label": "Compendium",
+      "children": {
+        "trades": {
+          "label": "Trades"
+        }
+      }
+    },
+    "legacy": {
+      "label": "Legacy",
+      "children": {
+        "worlds": {
+          "label": "Worlds"
+        }
+      }
+    },
+    "worlds": {
+      "label": "Worlds"
+    },
+    "about": {
+      "label": "About"
+    }
   }
 }

@@ -4,7 +4,7 @@ import { Metadata } from "next";
 import { Noto_Sans, Noto_Sans_Mono } from "next/font/google";
 
 import deleteSessionAction from "@/app/[locale]/(auth)/sessions/_actions/delete-session-action";
-import { BREADCRUMB_TRAIL_ROOT_ID } from "@/components/BreadcrumbTrail/BreadcrumbTrailPortal";
+import { BREADCRUMB_TRAIL_ROOT_ID } from "@/components/BreadcrumbTrail/BreadcrumbTrailPortal.constants";
 import SiteDeck from "@/components/SiteDeck/SiteDeck";
 import SiteStern from "@/components/SiteStern/SiteStern";
 import { loadPageTranslations } from "@/i18n/server";

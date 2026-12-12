@@ -1,3 +1,5 @@
+"use client";
+
 import classNames from "classnames";
 import { ComponentProps } from "react";
 import { useFormStatus } from "react-dom";

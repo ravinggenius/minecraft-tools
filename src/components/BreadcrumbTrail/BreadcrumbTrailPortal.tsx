@@ -6,8 +6,7 @@ import { createPortal } from "react-dom";
 import { Crumb } from "@/library/breadcrumbs";
 
 import BreadcrumbTrail from "./BreadcrumbTrail";
-
-export const BREADCRUMB_TRAIL_ROOT_ID = "breadcrumb-trail-root";
+import { BREADCRUMB_TRAIL_ROOT_ID } from "./BreadcrumbTrailPortal.constants";
 
 export default function BreadcrumbTrailPortal({
 	className,

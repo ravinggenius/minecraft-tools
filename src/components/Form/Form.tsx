@@ -23,13 +23,24 @@ interface FormFeedback {
 	[Field: string]: Array<Feedback> | undefined;
 }
 
-const extractFeedbackFrom = (error: unknown) => {
+const formatFieldPath = (path: ReadonlyArray<PropertyKey>) =>
+	path.reduce<string>((memo, segment) => {
+		if (typeof segment === "number") {
+			return `${memo}[${segment}]`;
+		}
+
+		const key = String(segment);
+
+		return memo ? `${memo}.${key}` : key;
+	}, "");
+
+export const extractFeedbackFrom = (error: unknown) => {
 	if (
 		"code" in (error as CodedErrorAttrs) &&
 		"path" in (error as CodedErrorAttrs)
 	) {
 		return {
-			[(error as CodedErrorAttrs).path!.join(".")]: [
+			[formatFieldPath((error as CodedErrorAttrs).path!) || "_"]: [
 				{
 					message: (error as CodedErrorAttrs).code,
 					type: "negative"
@@ -48,7 +59,7 @@ const extractFeedbackFrom = (error: unknown) => {
 	} else if ("issues" in (error as ZodError)) {
 		return (error as ZodError).issues.reduce<FormFeedback>(
 			(memo, issue) => {
-				const pathKey = issue.path.join(".") || "_";
+				const pathKey = formatFieldPath(issue.path) || "_";
 
 				return {
 					...memo,

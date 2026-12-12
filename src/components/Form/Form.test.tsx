@@ -10,7 +10,7 @@ import { z } from "zod/v4";
 
 import { useAppForm } from "@/hooks/app-form";
 
-import Form from "./Form";
+import Form, { extractFeedbackFrom } from "./Form";
 
 vi.mock("@/i18n/client", () => ({
 	useTranslation: () => ({ t: (key: string) => key })
@@ -104,6 +104,47 @@ describe("Form", () => {
 		await waitFor(() => {
 			expect(action).toHaveBeenCalledTimes(1);
 			expect(input.value).toBe("default");
+		});
+	});
+});
+
+describe("extractFeedbackFrom", () => {
+	it("uses bracket notation for nested array field paths", () => {
+		expect(
+			extractFeedbackFrom({
+				issues: [
+					{
+						path: ["platforms", 0, "id"],
+						message: "Required"
+					}
+				]
+			})
+		).toEqual({
+			"platforms[0].id": [{ message: "Required", type: "negative" }]
+		});
+	});
+
+	it("keeps dot notation for nested object field paths", () => {
+		expect(
+			extractFeedbackFrom({
+				issues: [{ path: ["account", "email"], message: "Invalid" }]
+			})
+		).toEqual({
+			"account.email": [{ message: "Invalid", type: "negative" }]
+		});
+	});
+
+	it("uses bracket notation for coded error paths", () => {
+		expect(
+			extractFeedbackFrom({
+				code: "duplicate-entry",
+				name: "CodedError",
+				path: ["platforms", 2, "name"]
+			})
+		).toEqual({
+			"platforms[2].name": [
+				{ message: "duplicate-entry", type: "negative" }
+			]
 		});
 	});
 });

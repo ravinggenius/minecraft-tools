@@ -5,16 +5,14 @@ import {
 	ChangeEventHandler,
 	ComponentProps,
 	FocusEventHandler,
-	useContext,
 	useId,
 	useState
 } from "react";
 
 import { useFieldContext } from "@/hooks/app-form";
 
-import { Feedback } from "../FeedbackList/FeedbackList";
 import { FieldMeta } from "../Field/Field";
-import { FormServerFeedbackContext } from "../Form/Form";
+import { fieldFeedback } from "../Field/field-feedback";
 
 import CheckboxField from "./CheckboxField";
 
@@ -32,8 +30,6 @@ export default function AppCheckboxField(
 	> &
 		Partial<Pick<ComponentProps<typeof CheckboxField>, "id">>
 ) {
-	const serverFeedback = useContext(FormServerFeedbackContext);
-
 	const id = useId();
 
 	const field = useFieldContext<boolean>();
@@ -57,15 +53,7 @@ export default function AppCheckboxField(
 		<CheckboxField
 			{...props}
 			checked={Boolean(field.state.value)}
-			feedback={[
-				...(serverFeedback[field.name] ?? []),
-				...field.state.meta.errors
-					.filter(Boolean)
-					.map<Feedback>((error) => ({
-						message: error.message,
-						type: "negative"
-					}))
-			]}
+			feedback={fieldFeedback(field.state.meta)}
 			id={props.id ?? id}
 			meta={
 				{

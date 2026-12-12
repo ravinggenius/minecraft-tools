@@ -106,6 +106,148 @@ describe("Form", () => {
 			expect(input.value).toBe("default");
 		});
 	});
+
+	it("renders form-level client errors that do not belong to a field", async () => {
+		const action = vi.fn<(data: FormData) => Promise<unknown>>();
+
+		const PASSWORDS = z
+			.object({
+				confirmation: z.string(),
+				password: z.string()
+			})
+			.refine(
+				({ confirmation, password }) => confirmation === password,
+				"passwords-mismatch"
+			);
+
+		function PasswordForm() {
+			const form = useAppForm({
+				defaultValues: { confirmation: "one", password: "two" },
+				validators: { onSubmit: PASSWORDS }
+			});
+
+			return (
+				<Form {...{ action, form }} submitLabel="Submit">
+					<form.AppField name="password">
+						{(field) => <field.TextField label="Password" />}
+					</form.AppField>
+
+					<form.AppField name="confirmation">
+						{(field) => <field.TextField label="Confirmation" />}
+					</form.AppField>
+				</Form>
+			);
+		}
+
+		const { container } = render(<PasswordForm />);
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(screen.getByText("passwords-mismatch")).toBeTruthy();
+		});
+
+		expect(action).not.toHaveBeenCalled();
+	});
+
+	it("renders nested server errors on the matching field", async () => {
+		const action = vi.fn<(data: FormData) => Promise<unknown>>();
+		action.mockResolvedValue({
+			issues: [{ message: "server-error", path: ["platforms", 0, "id"] }]
+		});
+
+		function NestedForm() {
+			const form = useAppForm({
+				defaultValues: { platforms: [{ id: "" }] }
+			});
+
+			return (
+				<Form {...{ action, form }} submitLabel="Submit">
+					<form.AppField name="platforms[0].id">
+						{(field) => <field.TextField label="Platform" />}
+					</form.AppField>
+				</Form>
+			);
+		}
+
+		const { container } = render(<NestedForm />);
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(action).toHaveBeenCalledTimes(1);
+			expect(screen.getByText("server-error")).toBeTruthy();
+		});
+	});
+
+	it("replaces a server error with the current client error", async () => {
+		const action = vi.fn<(data: FormData) => Promise<unknown>>();
+		action.mockResolvedValue({
+			issues: [{ message: "server-error", path: ["name"] }]
+		});
+
+		function StaleErrorForm() {
+			const form = useAppForm({
+				defaultValues: { name: "valid" }
+			});
+
+			return (
+				<Form {...{ action, form }} submitLabel="Submit">
+					<form.AppField
+						name="name"
+						validators={{
+							onChange: z.string().min(3, "too-short")
+						}}
+					>
+						{(field) => <field.TextField label="Name" />}
+					</form.AppField>
+				</Form>
+			);
+		}
+
+		const { container } = render(<StaleErrorForm />);
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(screen.getByText("server-error")).toBeTruthy();
+		});
+
+		fireEvent.change(screen.getByLabelText(/Name/), {
+			target: { value: "a" }
+		});
+
+		await waitFor(() => {
+			expect(screen.getByText("too-short")).toBeTruthy();
+		});
+
+		expect(screen.queryByText("server-error")).toBeNull();
+	});
+
+	it("renders form-level server errors", async () => {
+		const action = vi.fn<(data: FormData) => Promise<unknown>>();
+		action.mockResolvedValue({ code: "duplicate-entry" });
+
+		function ServerFormErrorForm() {
+			const form = useAppForm({ defaultValues: { name: "valid" } });
+
+			return (
+				<Form {...{ action, form }} submitLabel="Submit">
+					<form.AppField name="name">
+						{(field) => <field.TextField label="Name" />}
+					</form.AppField>
+				</Form>
+			);
+		}
+
+		const { container } = render(<ServerFormErrorForm />);
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(screen.getByText("duplicate-entry")).toBeTruthy();
+		});
+	});
 });
 
 describe("extractFeedbackFrom", () => {

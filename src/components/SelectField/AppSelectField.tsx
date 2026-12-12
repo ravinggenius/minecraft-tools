@@ -1,20 +1,13 @@
 "use client";
 
 import { omit } from "rambda";
-import {
-	ComponentProps,
-	FocusEventHandler,
-	useContext,
-	useId,
-	useState
-} from "react";
+import { ComponentProps, FocusEventHandler, useId, useState } from "react";
 
 import type { Option } from "@/components/ObjectSelect/ObjectSelect";
 import { useFieldContext } from "@/hooks/app-form";
 
-import { Feedback } from "../FeedbackList/FeedbackList";
 import { FieldMeta } from "../Field/Field";
-import { FormServerFeedbackContext } from "../Form/Form";
+import { fieldFeedback } from "../Field/field-feedback";
 
 import SelectField from "./SelectField";
 
@@ -32,8 +25,6 @@ export default function AppSelectField<TOption extends Option>(
 	> &
 		Partial<Pick<ComponentProps<typeof SelectField<TOption>>, "id">>
 ) {
-	const serverFeedback = useContext(FormServerFeedbackContext);
-
 	const id = useId();
 
 	const field = useFieldContext<TOption["id"] | undefined>();
@@ -52,15 +43,7 @@ export default function AppSelectField<TOption extends Option>(
 	return (
 		<SelectField<TOption>
 			{...props}
-			feedback={[
-				...(serverFeedback[field.name] ?? []),
-				...field.state.meta.errors
-					.filter(Boolean)
-					.map<Feedback>((error) => ({
-						message: error.message,
-						type: "negative"
-					}))
-			]}
+			feedback={fieldFeedback(field.state.meta)}
 			id={props.id ?? id}
 			meta={
 				{

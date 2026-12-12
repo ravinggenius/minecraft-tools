@@ -95,11 +95,27 @@ export default forwardRef(function ActionForm(
 
 	const feedback = serverFeedback._ ?? [];
 
-	const clientServerAction: ServerAction = async (data) => {
+	const clientServerAction = async (data: FormData) => {
+		setServerFeedback({});
+
+		if (form) {
+			// Run the form's own validators before sending anything to the
+			// server. `handleSubmit` validates both fields and the form-level
+			// `onSubmit` validator and marks the submission successful once
+			// validation passes.
+			await form.handleSubmit();
+
+			if (!form.state.isSubmitSuccessful) {
+				return;
+			}
+		}
+
 		const reply = await serverAction(data);
 
 		if (reply) {
 			setServerFeedback(extractFeedbackFrom(reply));
+		} else if (form) {
+			form.reset();
 		}
 	};
 

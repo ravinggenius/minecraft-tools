@@ -14,6 +14,7 @@ export default function ObjectSelect<TOption extends Option>({
 	onChange,
 	options,
 	serialize,
+	value,
 	...selectProps
 }: {
 	children: (option: TOption) => ReactNode;
@@ -31,16 +32,22 @@ export default function ObjectSelect<TOption extends Option>({
 	const handleChange = ({
 		target: { value: optionId }
 	}: ChangeEvent<HTMLSelectElement>) => {
-		onChange(optionId);
+		onChange(optionId === "" ? undefined : optionId);
 	};
+
+	// A controlled select whose value has no matching option shows a
+	// selection the browser cannot submit. If there is no selected value, the
+	// empty option must exist even when the caller did not ask for it.
+	const showBlank = includeBlank || value === undefined;
 
 	return (
 		<select
 			{...selectProps}
 			className={classNames(styles.select, className)}
 			onChange={handleChange}
+			value={value ?? ""}
 		>
-			{includeBlank ? <option /> : null}
+			{showBlank ? <option value="" /> : null}
 
 			{options.map((option) => (
 				<option key={serialize(option)} value={serialize(option)}>

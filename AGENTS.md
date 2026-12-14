@@ -11,3 +11,5 @@
 - Always author commits as the agent, not as the repository owner.
 - Include the specific model in the author name, for example `OpenCode (DeepSeek V4.1 Flash Free)`, and use `project_51226654_bot_7e64e906f65d4bff1c7086220ba4adfc@noreply.gitlab.com` as the email so GitLab attributes the commit to the OpenCode account.
 - Do not use the identity from the local git config.
+- Build a branch as a series of atomic commits. Each commit should focus on one thing and move the code closer to the branch's goal.
+- Put preparatory changes first: make the change easy in one commit, then make the easy change in the next. For example, split type-only or refactor changes out of behavior changes and order them before the behavior change.

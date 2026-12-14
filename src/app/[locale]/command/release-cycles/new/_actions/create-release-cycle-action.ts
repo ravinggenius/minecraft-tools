@@ -7,7 +7,8 @@ import { RELEASE_CYCLE_ATTRS } from "@/domains/release-cycle/schema";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import { enforceAuthorization } from "@/library/authorization";
 import CodedError from "@/library/coded-error";
-import { normalizeFormData, ServerAction } from "@/library/server-action";
+import { normalizeFormData } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 
 const createReleaseCycleAction: ServerAction = async (data) => {
 	"use server";

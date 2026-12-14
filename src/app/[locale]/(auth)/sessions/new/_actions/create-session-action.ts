@@ -5,7 +5,8 @@ import * as sessionModel from "@/domains/session/model";
 import { SESSION_CREDENTIALS } from "@/domains/session/schema";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import CodedError from "@/library/coded-error";
-import { normalizeFormData, ServerAction } from "@/library/server-action";
+import { normalizeFormData } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 import {
 	maybeProfileFromSession,
 	writeSessionCookie

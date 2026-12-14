@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 
 import * as sessionModel from "@/domains/session/model";
 import { extractLocaleFromRequest } from "@/i18n/server";
-import { ServerAction } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 import {
 	clearSessionCookie,
 	readSessionCookie

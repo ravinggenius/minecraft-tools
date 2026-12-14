@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import * as accountModel from "@/domains/account/model";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import CodedError, { ERROR_CODE } from "@/library/coded-error";
-import { normalizeFormData, ServerAction } from "@/library/server-action";
+import { normalizeFormData } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 import { maybeProfileFromSession } from "@/library/session-manager";
 import * as secretService from "@/services/secret-service/service";
 

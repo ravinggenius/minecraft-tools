@@ -8,7 +8,8 @@ import * as sessionModel from "@/domains/session/model";
 import sendAddressVerification from "@/emails/address-verification";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import CodedError from "@/library/coded-error";
-import { normalizeFormData, ServerAction } from "@/library/server-action";
+import { normalizeFormData } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 import {
 	maybeProfileFromSession,
 	writeSessionCookie

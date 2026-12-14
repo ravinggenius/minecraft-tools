@@ -6,7 +6,7 @@ import Form from "@/components/Form/Form";
 import { ITEM_COLOR_ATTRS, ItemColorAttrs } from "@/domains/item-color/schema";
 import { useAppForm } from "@/hooks/app-form";
 import { useTranslation } from "@/i18n/client";
-import { ServerAction } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 
 import styles from "./form.module.scss";
 

@@ -12,7 +12,7 @@ import FeedbackList, { Feedback } from "@/components/FeedbackList/FeedbackList";
 import Field from "@/components/Field/Field";
 import SubmitButton from "@/components/SubmitButton/SubmitButton";
 import { CodedErrorAttrs } from "@/library/coded-error";
-import { ServerAction } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 
 import styles from "./Form.module.scss";
 

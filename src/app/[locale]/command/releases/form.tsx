@@ -10,7 +10,7 @@ import { ReleaseCycle } from "@/domains/release-cycle/schema";
 import { EDITION, RELEASE_ATTRS, ReleaseAttrs } from "@/domains/release/schema";
 import { useAppForm } from "@/hooks/app-form";
 import { useTranslation } from "@/i18n/client";
-import { ServerAction } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 
 import styles from "./form.module.scss";
 

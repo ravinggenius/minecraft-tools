@@ -4,7 +4,7 @@ import Form from "@/components/Form/Form";
 import { ACCOUNT } from "@/domains/account/schema";
 import { useAppForm } from "@/hooks/app-form";
 import { useTranslation } from "@/i18n/client";
-import { ServerAction } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 
 export default function SessionsAssistancePasswordNewForm({
 	action,

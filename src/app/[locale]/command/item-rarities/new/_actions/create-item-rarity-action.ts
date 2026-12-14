@@ -7,7 +7,8 @@ import { ITEM_RARITY_ATTRS } from "@/domains/item-rarity/schema";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import { enforceAuthorization } from "@/library/authorization";
 import CodedError from "@/library/coded-error";
-import { normalizeFormData, ServerAction } from "@/library/server-action";
+import { normalizeFormData } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 
 const createItemRarityAction: ServerAction = async (data) => {
 	"use server";

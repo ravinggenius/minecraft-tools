@@ -7,7 +7,8 @@ import { ITEM_COLOR_ATTRS, ItemColor } from "@/domains/item-color/schema";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import { enforceAuthorization } from "@/library/authorization";
 import CodedError from "@/library/coded-error";
-import { normalizeFormData, ServerAction } from "@/library/server-action";
+import { normalizeFormData } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 
 const updateItemColorAction =
 	(itemColorId: ItemColor["id"]): ServerAction =>

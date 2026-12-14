@@ -1,13 +1,12 @@
 import { addDays } from "date-fns";
 import { redirect } from "next/navigation";
-import { ZodError } from "zod/v4";
 
 import * as accountModel from "@/domains/account/model";
 import { ACCOUNT_CREATE_ATTRS } from "@/domains/account/schema";
 import * as sessionModel from "@/domains/session/model";
 import sendAddressVerification from "@/emails/address-verification";
 import { extractLocaleFromRequest } from "@/i18n/server";
-import CodedError from "@/library/coded-error";
+import { formStateFromError } from "@/library/form-state";
 import { normalizeFormData } from "@/library/server-action";
 import type { ServerAction } from "@/library/server-action";
 import {
@@ -68,13 +67,7 @@ const createProfileAction: ServerAction = async (data) => {
 
 		await writeSessionCookie(session);
 	} catch (error: unknown) {
-		if (error instanceof CodedError) {
-			return error.toJson();
-		} else if (error instanceof ZodError) {
-			return { issues: error.issues };
-		} else {
-			throw error;
-		}
+		return formStateFromError(error);
 	}
 
 	redirect(`/${locale}/profile`);

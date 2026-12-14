@@ -1,10 +1,9 @@
 import { redirect } from "next/navigation";
-import { ZodError } from "zod/v4";
 
 import * as passwordResetModel from "@/domains/password-reset/model";
 import * as sessionModel from "@/domains/session/model";
 import { extractLocaleFromRequest } from "@/i18n/server";
-import CodedError from "@/library/coded-error";
+import { formStateFromError } from "@/library/form-state";
 import { normalizeFormData } from "@/library/server-action";
 import type { ServerAction } from "@/library/server-action";
 import {
@@ -63,13 +62,7 @@ const resetForgottenPasswordAction: ServerAction = async (data) => {
 				await writeSessionCookie(session);
 			}
 		} catch (error: unknown) {
-			if (error instanceof CodedError) {
-				return error.toJson();
-			} else if (error instanceof ZodError) {
-				return { issues: error.issues };
-			} else {
-				throw error;
-			}
+			return formStateFromError(error);
 		}
 	}
 

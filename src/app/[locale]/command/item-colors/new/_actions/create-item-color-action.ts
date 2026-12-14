@@ -1,12 +1,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ZodError } from "zod/v4";
 
 import * as itemColorModel from "@/domains/item-color/model";
 import { ITEM_COLOR_ATTRS } from "@/domains/item-color/schema";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import { enforceAuthorization } from "@/library/authorization";
-import CodedError from "@/library/coded-error";
+import { formStateFromError } from "@/library/form-state";
 import { normalizeFormData } from "@/library/server-action";
 import type { ServerAction } from "@/library/server-action";
 
@@ -28,13 +27,7 @@ const createItemColorAction: ServerAction = async (data) => {
 
 		revalidatePath(`/${locale}/command/item-colors`);
 	} catch (error: unknown) {
-		if (error instanceof CodedError) {
-			return error.toJson();
-		} else if (error instanceof ZodError) {
-			return { issues: error.issues };
-		} else {
-			throw error;
-		}
+		return formStateFromError(error);
 	}
 
 	redirect(`/${locale}/command/item-colors`);

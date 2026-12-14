@@ -1,5 +1,16 @@
+import type { AnyFormApi } from "@tanstack/react-form";
 import { reform } from "reformdata";
 import { ZodType } from "zod/v4";
+
+/**
+ * The subset of TanStack Form state that a server action can return to the
+ * client. The client merges it back into the form with `mergeForm`, so server
+ * validation participates in the normal error lifecycle.
+ */
+export type ServerFormState = Pick<
+	AnyFormApi["state"],
+	"values" | "errors" | "errorMap"
+>;
 
 export type ServerAction = (formData: FormData) => Promise<unknown>;
 

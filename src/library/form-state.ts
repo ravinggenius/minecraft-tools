@@ -61,7 +61,7 @@ const formStateFrom = (
 	}
 });
 
-export const formStateFromIssues = (
+const formStateFromIssues = (
 	issues: ReadonlyArray<{
 		message: string;
 		path?: ReadonlyArray<PropertyKey> | undefined;
@@ -86,17 +86,86 @@ export const formStateFromIssues = (
 };
 
 /**
- * Maps errors thrown while handling a submitted form into a serialisable
- * response for the client.
+ * Converts errors thrown while handling a validated form into the same state
+ * shape TanStack Form uses for server validation errors.
  */
-export const formStateFromError = (error: unknown) => {
+export const formStateFromError = (
+	error: unknown,
+	values: unknown
+): ServerFormState => {
 	if (error instanceof CodedError) {
-		return error.toJson();
+		const path = formatFieldPath(error.path ?? []);
+
+		return formStateFrom(
+			values,
+			path ? [] : [error.code],
+			path ? { [path]: [error.code] } : {}
+		);
 	}
 
 	if (error instanceof ZodError) {
-		return { issues: error.issues };
+		return formStateFromIssues(error.issues, values);
 	}
 
 	throw error;
+};
+
+/**
+ * Decodes and validates submitted form data on the server.
+ *
+ * `createServerValidate` stores validation issues in TanStack's server error
+ * map, while the parsed output is captured separately so actions persist the
+ * schema's transformed values (trimmed strings, coerced numbers, and so on).
+ */
+export const validateFormData = async <T>(
+	schema: ZodType<T>,
+	formData: FormData
+) => {
+	let data: T | undefined;
+	let validationError: ZodError | undefined;
+
+	const serverValidate = createServerValidate({
+		onServerValidate: async ({ value }) => {
+			const normalized = replaceEmptyString(value);
+			const result = await schema.safeParseAsync(normalized);
+
+			if (result.success) {
+				data = result.data;
+
+				return undefined;
+			}
+
+			validationError = result.error;
+
+			return standardSchemaValidators.validateAsync(
+				{ value: normalized, validationSource: "form" },
+				schema
+			);
+		}
+	});
+
+	try {
+		const values = await serverValidate(formData);
+
+		if (data === undefined) {
+			throw new Error(
+				"Server validation finished without parsing the form data."
+			);
+		}
+
+		return { success: true as const, data, values };
+	} catch (error: unknown) {
+		if (error instanceof ServerValidateError) {
+			const state = validationError
+				? formStateFromIssues(
+						validationError.issues,
+						(error.formState as ServerFormState).values
+					)
+				: (error.formState as ServerFormState);
+
+			return { success: false as const, state };
+		}
+
+		throw error;
+	}
 };

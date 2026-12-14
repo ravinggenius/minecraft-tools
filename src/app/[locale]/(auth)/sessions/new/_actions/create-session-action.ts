@@ -3,15 +3,14 @@ import { redirect } from "next/navigation";
 import * as sessionModel from "@/domains/session/model";
 import { SESSION_CREDENTIALS } from "@/domains/session/schema";
 import { extractLocaleFromRequest } from "@/i18n/server";
-import { formStateFromError } from "@/library/form-state";
-import { normalizeFormData } from "@/library/server-action";
+import { formStateFromError, validateFormData } from "@/library/form-state";
 import type { ServerAction } from "@/library/server-action";
 import {
 	maybeProfileFromSession,
 	writeSessionCookie
 } from "@/library/session-manager";
 
-const createSessionAction: ServerAction = async (data) => {
+const createSessionAction: ServerAction = async (_previousState, data) => {
 	"use server";
 
 	const maybeProfile = await maybeProfileFromSession();
@@ -22,10 +21,10 @@ const createSessionAction: ServerAction = async (data) => {
 		redirect(`/${locale}/profile`);
 	}
 
-	const result = await normalizeFormData(SESSION_CREDENTIALS, data);
+	const result = await validateFormData(SESSION_CREDENTIALS, data);
 
 	if (!result.success) {
-		return { issues: result.error.issues };
+		return result.state;
 	}
 
 	try {
@@ -33,7 +32,7 @@ const createSessionAction: ServerAction = async (data) => {
 
 		await writeSessionCookie(session);
 	} catch (error: unknown) {
-		return formStateFromError(error);
+		return formStateFromError(error, result.values);
 	}
 
 	redirect(`/${locale}/profile`);

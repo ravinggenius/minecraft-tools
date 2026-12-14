@@ -8,23 +8,22 @@ import {
 } from "@/domains/release-cycle/schema";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import { enforceAuthorization } from "@/library/authorization";
-import { formStateFromError } from "@/library/form-state";
-import { normalizeFormData } from "@/library/server-action";
+import { formStateFromError, validateFormData } from "@/library/form-state";
 import type { ServerAction } from "@/library/server-action";
 
 const updateReleaseCycleAction =
 	(releaseCycleId: ReleaseCycle["id"]): ServerAction =>
-	async (data) => {
+	async (_previousState, data) => {
 		"use server";
 
 		await enforceAuthorization(["update", "any", "release-cycle"]);
 
 		const locale = await extractLocaleFromRequest();
 
-		const result = await normalizeFormData(RELEASE_CYCLE_ATTRS, data);
+		const result = await validateFormData(RELEASE_CYCLE_ATTRS, data);
 
 		if (!result.success) {
-			return { issues: result.error.issues };
+			return result.state;
 		}
 
 		try {
@@ -38,7 +37,7 @@ const updateReleaseCycleAction =
 				`/${locale}/command/release-cycles/${updatedReleaseCycle.id}`
 			);
 		} catch (error: unknown) {
-			return formStateFromError(error);
+			return formStateFromError(error, result.values);
 		}
 
 		redirect(`/${locale}/command/release-cycles`);

@@ -5,21 +5,23 @@ import * as itemTranslationKeyModel from "@/domains/item-translation-key/model";
 import { ITEM_TRANSLATION_KEY_ATTRS } from "@/domains/item-translation-key/schema";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import { enforceAuthorization } from "@/library/authorization";
-import { formStateFromError } from "@/library/form-state";
-import { normalizeFormData } from "@/library/server-action";
+import { formStateFromError, validateFormData } from "@/library/form-state";
 import type { ServerAction } from "@/library/server-action";
 
-const createItemTranslationKeyAction: ServerAction = async (data) => {
+const createItemTranslationKeyAction: ServerAction = async (
+	_previousState,
+	data
+) => {
 	"use server";
 
 	await enforceAuthorization(["create", "new", "item-translation-key"]);
 
 	const locale = await extractLocaleFromRequest();
 
-	const result = await normalizeFormData(ITEM_TRANSLATION_KEY_ATTRS, data);
+	const result = await validateFormData(ITEM_TRANSLATION_KEY_ATTRS, data);
 
 	if (!result.success) {
-		return { issues: result.error.issues };
+		return result.state;
 	}
 
 	try {
@@ -27,7 +29,7 @@ const createItemTranslationKeyAction: ServerAction = async (data) => {
 
 		revalidatePath(`/${locale}/command/item-translation-keys`);
 	} catch (error: unknown) {
-		return formStateFromError(error);
+		return formStateFromError(error, result.values);
 	}
 
 	redirect(`/${locale}/command/item-translation-keys`);

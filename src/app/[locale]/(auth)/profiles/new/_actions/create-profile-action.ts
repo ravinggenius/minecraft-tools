@@ -6,8 +6,7 @@ import { ACCOUNT_CREATE_ATTRS } from "@/domains/account/schema";
 import * as sessionModel from "@/domains/session/model";
 import sendAddressVerification from "@/emails/address-verification";
 import { extractLocaleFromRequest } from "@/i18n/server";
-import { formStateFromError } from "@/library/form-state";
-import { normalizeFormData } from "@/library/server-action";
+import { formStateFromError, validateFormData } from "@/library/form-state";
 import type { ServerAction } from "@/library/server-action";
 import {
 	maybeProfileFromSession,
@@ -16,7 +15,7 @@ import {
 import * as config from "@/services/config-service/service";
 import * as secretService from "@/services/secret-service/service";
 
-const createProfileAction: ServerAction = async (data) => {
+const createProfileAction: ServerAction = async (_previousState, data) => {
 	"use server";
 
 	const maybeProfile = await maybeProfileFromSession();
@@ -27,10 +26,10 @@ const createProfileAction: ServerAction = async (data) => {
 		redirect(`/${locale}/profile`);
 	}
 
-	const accountAttrs = await normalizeFormData(ACCOUNT_CREATE_ATTRS, data);
+	const accountAttrs = await validateFormData(ACCOUNT_CREATE_ATTRS, data);
 
 	if (!accountAttrs.success) {
-		return { issues: accountAttrs.error.issues };
+		return accountAttrs.state;
 	}
 
 	try {
@@ -67,7 +66,7 @@ const createProfileAction: ServerAction = async (data) => {
 
 		await writeSessionCookie(session);
 	} catch (error: unknown) {
-		return formStateFromError(error);
+		return formStateFromError(error, accountAttrs.values);
 	}
 
 	redirect(`/${locale}/profile`);

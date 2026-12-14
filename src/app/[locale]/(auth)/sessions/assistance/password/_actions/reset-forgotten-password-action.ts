@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import * as passwordResetModel from "@/domains/password-reset/model";
 import * as sessionModel from "@/domains/session/model";
 import { extractLocaleFromRequest } from "@/i18n/server";
-import { formStateFromError } from "@/library/form-state";
-import { normalizeFormData } from "@/library/server-action";
+import { formStateFromError, validateFormData } from "@/library/form-state";
 import type { ServerAction } from "@/library/server-action";
 import {
 	maybeProfileFromSession,
@@ -14,7 +13,10 @@ import * as secretService from "@/services/secret-service/service";
 
 import { DATA, TOKEN } from "../schema";
 
-const resetForgottenPasswordAction: ServerAction = async (data) => {
+const resetForgottenPasswordAction: ServerAction = async (
+	_previousState,
+	data
+) => {
 	"use server";
 
 	const maybeProfile = await maybeProfileFromSession();
@@ -25,10 +27,10 @@ const resetForgottenPasswordAction: ServerAction = async (data) => {
 		redirect(`/${locale}/profile`);
 	}
 
-	const result = await normalizeFormData(DATA, data);
+	const result = await validateFormData(DATA, data);
 
 	if (!result.success) {
-		return { issues: result.error.issues };
+		return result.state;
 	}
 
 	const { email, token, password, passwordConfirmation } = result.data;
@@ -38,7 +40,7 @@ const resetForgottenPasswordAction: ServerAction = async (data) => {
 	);
 
 	if (!decrypted.success) {
-		return { issues: decrypted.error.issues };
+		return formStateFromError(decrypted.error, result.values);
 	}
 
 	if (
@@ -62,7 +64,7 @@ const resetForgottenPasswordAction: ServerAction = async (data) => {
 				await writeSessionCookie(session);
 			}
 		} catch (error: unknown) {
-			return formStateFromError(error);
+			return formStateFromError(error, result.values);
 		}
 	}
 

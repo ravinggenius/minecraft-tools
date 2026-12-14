@@ -9,8 +9,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod/v4";
 
 import { useAppForm } from "@/hooks/app-form";
+import type { ServerAction, ServerFormState } from "@/library/server-action";
 
-import Form, { extractFeedbackFrom } from "./Form";
+import Form from "./Form";
 
 vi.mock("@/i18n/client", () => ({
 	useTranslation: () => ({ t: (key: string) => key })
@@ -20,11 +21,23 @@ const NAME = z.object({
 	name: z.string().min(3, "too-short")
 });
 
+const serverState = (
+	fields: Record<string, Array<string>>,
+	values: unknown = {},
+	form?: string | Array<string>
+): ServerFormState => ({
+	values,
+	errors: form ? (Array.isArray(form) ? form : [form]) : [],
+	errorMap: {
+		onServer: { form, fields }
+	}
+});
+
 function TestForm({
 	action,
 	defaultValue
 }: {
-	action: (data: FormData) => Promise<unknown>;
+	action: ServerAction;
 	defaultValue: string;
 }) {
 	const form = useAppForm({
@@ -47,14 +60,27 @@ function TestForm({
 }
 
 const submit = (container: HTMLElement) => {
-	fireEvent.submit(container.querySelector("form")!);
+	container.querySelector("form")!.requestSubmit();
 };
 
 afterEach(cleanup);
 
 describe("Form", () => {
-	it("runs the form validator before calling the server action", async () => {
-		const action = vi.fn<(data: FormData) => Promise<unknown>>();
+	it("shows client validation errors on submit", async () => {
+		const action = vi.fn<ServerAction>(async () => undefined);
+		const { container } = render(
+			<TestForm {...{ action }} defaultValue="" />
+		);
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(screen.getByText("too-short")).toBeTruthy();
+		});
+	});
+
+	it("calls the server action even when client validation fails", async () => {
+		const action = vi.fn<ServerAction>(async () => undefined);
 		const { container } = render(
 			<TestForm {...{ action }} defaultValue="" />
 		);
@@ -65,12 +91,16 @@ describe("Form", () => {
 			expect(screen.getByText("too-short")).toBeTruthy();
 		});
 
-		expect(action).not.toHaveBeenCalled();
+		// The server stays authoritative: client validation reports the
+		// problem immediately, but the native action still runs and validates
+		// the submitted data again.
+		await waitFor(() => {
+			expect(action).toHaveBeenCalledTimes(1);
+		});
 	});
 
-	it("submits the form data when validation passes", async () => {
-		const action = vi.fn<(data: FormData) => Promise<unknown>>();
-		action.mockResolvedValue(undefined);
+	it("submits the form data to the server action", async () => {
+		const action = vi.fn<ServerAction>(async () => undefined);
 
 		const { container } = render(
 			<TestForm {...{ action }} defaultValue="" />
@@ -85,30 +115,11 @@ describe("Form", () => {
 			expect(action).toHaveBeenCalledTimes(1);
 		});
 
-		expect(action.mock.calls[0][0].get("name")).toBe("valid");
-	});
-
-	it("resets the form after a successful submission", async () => {
-		const action = vi.fn<(data: FormData) => Promise<unknown>>();
-		action.mockResolvedValue(undefined);
-
-		const { container } = render(
-			<TestForm {...{ action }} defaultValue="default" />
-		);
-
-		const input = screen.getByLabelText(/Name/) as HTMLInputElement;
-
-		fireEvent.change(input, { target: { value: "changed" } });
-		submit(container);
-
-		await waitFor(() => {
-			expect(action).toHaveBeenCalledTimes(1);
-			expect(input.value).toBe("default");
-		});
+		expect(action.mock.calls[0][1].get("name")).toBe("valid");
 	});
 
 	it("renders form-level client errors that do not belong to a field", async () => {
-		const action = vi.fn<(data: FormData) => Promise<unknown>>();
+		const action = vi.fn<ServerAction>(async () => undefined);
 
 		const PASSWORDS = z
 			.object({
@@ -146,15 +157,15 @@ describe("Form", () => {
 		await waitFor(() => {
 			expect(screen.getByText("passwords-mismatch")).toBeTruthy();
 		});
-
-		expect(action).not.toHaveBeenCalled();
 	});
 
 	it("renders nested server errors on the matching field", async () => {
-		const action = vi.fn<(data: FormData) => Promise<unknown>>();
-		action.mockResolvedValue({
-			issues: [{ message: "server-error", path: ["platforms", 0, "id"] }]
-		});
+		const action = vi.fn<ServerAction>(async () =>
+			serverState(
+				{ "platforms[0].id": ["server-error"] },
+				{ platforms: [{ id: "" }] }
+			)
+		);
 
 		function NestedForm() {
 			const form = useAppForm({
@@ -180,11 +191,27 @@ describe("Form", () => {
 		});
 	});
 
-	it("replaces a server error with the current client error", async () => {
-		const action = vi.fn<(data: FormData) => Promise<unknown>>();
-		action.mockResolvedValue({
-			issues: [{ message: "server-error", path: ["name"] }]
+	it("shows a server error only once when a client validator reports it too", async () => {
+		const action = vi.fn<ServerAction>(async () =>
+			serverState({ name: ["too-short"] }, { name: "" })
+		);
+
+		const { container } = render(
+			<TestForm {...{ action }} defaultValue="" />
+		);
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(action).toHaveBeenCalledTimes(1);
+			expect(screen.getAllByText("too-short")).toHaveLength(1);
 		});
+	});
+
+	it("replaces a server error with the current client error", async () => {
+		const action = vi.fn<ServerAction>(async () =>
+			serverState({ name: ["server-error"] }, { name: "valid" })
+		);
 
 		function StaleErrorForm() {
 			const form = useAppForm({
@@ -224,9 +251,113 @@ describe("Form", () => {
 		expect(screen.queryByText("server-error")).toBeNull();
 	});
 
+	it("clears a server error when the field becomes valid", async () => {
+		const action = vi.fn<ServerAction>(async () =>
+			serverState({ name: ["server-error"] }, { name: "valid" })
+		);
+
+		function StaleErrorForm() {
+			const form = useAppForm({
+				defaultValues: { name: "valid" }
+			});
+
+			return (
+				<Form {...{ action, form }} submitLabel="Submit">
+					<form.AppField
+						name="name"
+						validators={{
+							onChange: z.string().min(3, "too-short")
+						}}
+					>
+						{(field) => <field.TextField label="Name" />}
+					</form.AppField>
+				</Form>
+			);
+		}
+
+		const { container } = render(<StaleErrorForm />);
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(screen.getByText("server-error")).toBeTruthy();
+		});
+
+		fireEvent.change(screen.getByLabelText(/Name/), {
+			target: { value: "another-valid-value" }
+		});
+
+		await waitFor(() => {
+			expect(screen.queryByText("server-error")).toBeNull();
+		});
+	});
+
+	it("clears a server error when a field without validators changes", async () => {
+		const action = vi.fn<ServerAction>(async () =>
+			serverState({ name: ["server-error"] }, { name: "valid" })
+		);
+
+		function NoValidatorForm() {
+			const form = useAppForm({
+				defaultValues: { name: "valid" }
+			});
+
+			return (
+				<Form {...{ action, form }} submitLabel="Submit">
+					<form.AppField name="name">
+						{(field) => <field.TextField label="Name" />}
+					</form.AppField>
+				</Form>
+			);
+		}
+
+		const { container } = render(<NoValidatorForm />);
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(screen.getByText("server-error")).toBeTruthy();
+		});
+
+		fireEvent.change(screen.getByLabelText(/Name/), {
+			target: { value: "another-valid-value" }
+		});
+
+		await waitFor(() => {
+			expect(screen.queryByText("server-error")).toBeNull();
+		});
+	});
+
+	it("clears server errors after a successful submission", async () => {
+		const action = vi
+			.fn<ServerAction>()
+			.mockResolvedValueOnce(
+				serverState({ name: ["server-error"] }, { name: "valid" })
+			)
+			.mockResolvedValueOnce(undefined);
+
+		const { container } = render(
+			<TestForm {...{ action }} defaultValue="valid" />
+		);
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(screen.getByText("server-error")).toBeTruthy();
+		});
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(action).toHaveBeenCalledTimes(2);
+			expect(screen.queryByText("server-error")).toBeNull();
+		});
+	});
+
 	it("renders form-level server errors", async () => {
-		const action = vi.fn<(data: FormData) => Promise<unknown>>();
-		action.mockResolvedValue({ code: "duplicate-entry" });
+		const action = vi.fn<ServerAction>(async () =>
+			serverState({}, {}, "duplicate-entry")
+		);
 
 		function ServerFormErrorForm() {
 			const form = useAppForm({ defaultValues: { name: "valid" } });
@@ -248,45 +379,49 @@ describe("Form", () => {
 			expect(screen.getByText("duplicate-entry")).toBeTruthy();
 		});
 	});
-});
 
-describe("extractFeedbackFrom", () => {
-	it("uses bracket notation for nested array field paths", () => {
-		expect(
-			extractFeedbackFrom({
-				issues: [
-					{
-						path: ["platforms", 0, "id"],
-						message: "Required"
-					}
-				]
-			})
-		).toEqual({
-			"platforms[0].id": [{ message: "Required", type: "negative" }]
+	it("renders server errors without a form instance", async () => {
+		const action = vi.fn<ServerAction>(async () =>
+			serverState({ email: ["invalid-token"] }, {}, "resend-failed")
+		);
+
+		const { container } = render(
+			<Form {...{ action }} submitLabel="Submit" />
+		);
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(action).toHaveBeenCalledTimes(1);
+			expect(screen.getByText("resend-failed")).toBeTruthy();
 		});
+
+		expect(screen.getByText("invalid-token")).toBeTruthy();
 	});
 
-	it("keeps dot notation for nested object field paths", () => {
-		expect(
-			extractFeedbackFrom({
-				issues: [{ path: ["account", "email"], message: "Invalid" }]
-			})
-		).toEqual({
-			"account.email": [{ message: "Invalid", type: "negative" }]
-		});
-	});
+	it("promotes server errors for unmounted fields to form errors", async () => {
+		const action = vi.fn<ServerAction>(async () =>
+			serverState({ "account.email": ["email-taken"] }, { name: "valid" })
+		);
 
-	it("uses bracket notation for coded error paths", () => {
-		expect(
-			extractFeedbackFrom({
-				code: "duplicate-entry",
-				name: "CodedError",
-				path: ["platforms", 2, "name"]
-			})
-		).toEqual({
-			"platforms[2].name": [
-				{ message: "duplicate-entry", type: "negative" }
-			]
+		function UnmountedErrorForm() {
+			const form = useAppForm({ defaultValues: { name: "valid" } });
+
+			return (
+				<Form {...{ action, form }} submitLabel="Submit">
+					<form.AppField name="name">
+						{(field) => <field.TextField label="Name" />}
+					</form.AppField>
+				</Form>
+			);
+		}
+
+		const { container } = render(<UnmountedErrorForm />);
+
+		submit(container);
+
+		await waitFor(() => {
+			expect(screen.getByText("email-taken")).toBeTruthy();
 		});
 	});
 });

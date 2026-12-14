@@ -5,11 +5,12 @@ import * as accountModel from "@/domains/account/model";
 import sendAddressVerification from "@/emails/address-verification";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import { formStateFromError } from "@/library/form-state";
+import type { ServerAction } from "@/library/server-action";
 import { maybeProfileFromSession } from "@/library/session-manager";
 import * as config from "@/services/config-service/service";
 import * as secretService from "@/services/secret-service/service";
 
-const resendEmailVerificationAction = async () => {
+const resendEmailVerificationAction: ServerAction = async () => {
 	"use server";
 
 	const maybeProfile = await maybeProfileFromSession();
@@ -47,7 +48,7 @@ const resendEmailVerificationAction = async () => {
 
 		await sendAddressVerification(locale, account.email, verificationUrl);
 	} catch (error: unknown) {
-		return formStateFromError(error);
+		return formStateFromError(error, undefined);
 	}
 
 	// hack to force the page to reload so the timer to show/hide

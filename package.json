@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@hapi/iron": "^7.0.1",
+    "@node-rs/argon2": "^2.2.2",
     "@roarr/cli": "^5.12.4",
     "@tanstack/react-form": "^1.33.6",
     "@tanstack/react-form-nextjs": "^1.33.6",
@@ -35,7 +36,6 @@
     "intl-parse-accept-language": "^1.0.0",
     "next": "^16.4.6",
     "nodemailer": "^10.6.2",
-    "oslo": "^1.2.1",
     "preferred-locale": "^2.0.2",
     "rambda": "^11.4.0",
     "react": "^19.3.1",

@@ -1,4 +1,4 @@
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 
 import * as config from "@/services/config-service/service";
 
@@ -8,6 +8,14 @@ const unauthorized = () =>
 	new Response("Unauthorized", {
 		status: 401
 	});
+
+/**
+ * Reduces a value to a fixed-length SHA-256 digest so secrets of different
+ * lengths can be compared without leaking the expected length through an early
+ * return or the timing of `timingSafeEqual`.
+ */
+const digest = (value: string) =>
+	createHash("sha256").update(value, "utf8").digest();
 
 /**
  * Ensures a cron request carries the shared secret configured in
@@ -23,13 +31,10 @@ export const ensureCronAuthorized = (request: Request) => {
 		return unauthorized();
 	}
 
-	const token = Buffer.from(
-		authorization.slice(AUTHORIZATION_SCHEME.length),
-		"utf8"
-	);
-	const expected = Buffer.from(config.cronSecret, "utf8");
+	const token = digest(authorization.slice(AUTHORIZATION_SCHEME.length));
+	const expected = digest(config.cronSecret);
 
-	if (token.length !== expected.length || !timingSafeEqual(token, expected)) {
+	if (!timingSafeEqual(token, expected)) {
 		return unauthorized();
 	}
 

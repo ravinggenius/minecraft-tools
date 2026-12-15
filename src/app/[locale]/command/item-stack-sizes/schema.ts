@@ -1,7 +1,7 @@
-import { SEACH_QUERY } from "@/components/SearchForm/SearchForm.schema";
+import { SEARCH_QUERY } from "@/components/SearchForm/SearchForm.schema";
 import { INCLUDE, Include } from "@/domains/item-stack-size/search.schema";
 
-export const QUERY = SEACH_QUERY(
+export const QUERY = SEARCH_QUERY(
 	["identifier"] as const,
 	[] as const,
 	(rawQuery) =>

@@ -37,7 +37,7 @@ export const DEFAULT_EXPAND_VERSIONS = false;
 
 export const DEFAULT_VIEW = "list";
 
-export const RAW_SEACH_QUERY = z.object({
+export const RAW_SEARCH_QUERY = z.object({
 	q: z.string().optional().default(DEFAULT_QUERY).catch(DEFAULT_QUERY),
 	o: z.coerce
 		.number()
@@ -66,9 +66,9 @@ export const RAW_SEACH_QUERY = z.object({
 		.catch(DEFAULT_VIEW)
 });
 
-export type RawSearchQuery = z.infer<typeof RAW_SEACH_QUERY>;
+export type RawSearchQuery = z.infer<typeof RAW_SEARCH_QUERY>;
 
-export const SEACH_QUERY = <
+export const SEARCH_QUERY = <
 	TKeywords extends Keywords = Keywords,
 	TRanges extends Ranges = Ranges,
 	TInclude extends Include = Include
@@ -77,7 +77,7 @@ export const SEACH_QUERY = <
 	ranges: TRanges,
 	extractInclude: (rawQuery: RawQuery<TKeywords, TRanges>) => TInclude
 ) =>
-	RAW_SEACH_QUERY.transform(({ q, o, l, e, v }) => {
+	RAW_SEARCH_QUERY.transform(({ q, o, l, e, v }) => {
 		const query = parser.parse(q, {
 			offsets: true,
 			tokenize: true,
@@ -108,4 +108,4 @@ export type Query<
 	TKeywords extends Keywords = Keywords,
 	TRanges extends Ranges = Ranges,
 	TInclude extends Include = Include
-> = z.infer<ReturnType<typeof SEACH_QUERY<TKeywords, TRanges, TInclude>>>;
+> = z.infer<ReturnType<typeof SEARCH_QUERY<TKeywords, TRanges, TInclude>>>;

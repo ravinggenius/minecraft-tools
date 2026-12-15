@@ -92,7 +92,7 @@ export const nextSearchParams = <
 
 	const offset = limit * (pageNumber - 1);
 
-	// TODO extract default values from RAW_SEACH_QUERY and compare with those instead
+	// TODO extract default values from RAW_SEARCH_QUERY and compare with those instead
 	const pageParams = {
 		q: query.query === DEFAULT_QUERY ? undefined : query.query,
 		o: offset === DEFAULT_OFFSET ? undefined : offset.toString(),

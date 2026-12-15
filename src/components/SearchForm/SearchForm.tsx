@@ -4,6 +4,7 @@ import classNames from "classnames";
 import { Route } from "next";
 import NextForm from "next/form";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 
 import { useAppForm } from "@/hooks/app-form";
 import { useTranslation } from "@/i18n/client";
@@ -47,6 +48,14 @@ export default function SearchForm<
 			e: query.expand
 		}
 	});
+
+	useEffect(() => {
+		form.reset({
+			q: query.query,
+			v: query.view,
+			e: query.expand
+		});
+	}, [query.query, query.view, query.expand]);
 
 	return (
 		<NextForm

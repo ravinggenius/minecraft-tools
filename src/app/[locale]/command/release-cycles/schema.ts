@@ -1,8 +1,8 @@
-import { SEACH_QUERY } from "@/components/SearchForm/SearchForm.schema";
+import { SEARCH_QUERY } from "@/components/SearchForm/SearchForm.schema";
 import { Include } from "@/domains/release-cycle/search.schema";
 import FLEXIBLE_BOOL from "@/library/utility-schemas/flexible-boolean";
 
-export const QUERY = SEACH_QUERY(
+export const QUERY = SEARCH_QUERY(
 	["name", "edition", "is-available-for-tools"] as const,
 	[] as const,
 	(rawQuery) =>

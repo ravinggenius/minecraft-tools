@@ -1,8 +1,8 @@
-import { SEACH_QUERY } from "@/components/SearchForm/SearchForm.schema";
+import { SEARCH_QUERY } from "@/components/SearchForm/SearchForm.schema";
 import { INCLUDE, Include } from "@/domains/release/search.schema";
 import FLEXIBLE_BOOL from "@/library/utility-schemas/flexible-boolean";
 
-export const QUERY = SEACH_QUERY(
+export const QUERY = SEARCH_QUERY(
 	["edition", "version", "cycle", "is-latest", "platform"] as const,
 	["first-released-on"] as const,
 	(rawQuery) =>

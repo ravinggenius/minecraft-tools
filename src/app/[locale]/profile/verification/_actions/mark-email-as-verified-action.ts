@@ -3,13 +3,17 @@ import { redirect } from "next/navigation";
 import * as accountModel from "@/domains/account/model";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import CodedError, { ERROR_CODE } from "@/library/coded-error";
-import { normalizeFormData, ServerAction } from "@/library/server-action";
+import { formStateFromError, validateFormData } from "@/library/form-state";
+import type { ServerAction } from "@/library/server-action";
 import { maybeProfileFromSession } from "@/library/session-manager";
 import * as secretService from "@/services/secret-service/service";
 
 import { DATA, TOKEN } from "./mark-email-as-verified-action.schema";
 
-const markEmailAsVerifiedAction: ServerAction = async (data) => {
+const markEmailAsVerifiedAction: ServerAction = async (
+	_previousState,
+	data
+) => {
 	"use server";
 
 	const maybeProfile = await maybeProfileFromSession();
@@ -20,10 +24,10 @@ const markEmailAsVerifiedAction: ServerAction = async (data) => {
 		redirect(`/${locale}/profile`);
 	}
 
-	const result = await normalizeFormData(DATA, data);
+	const result = await validateFormData(DATA, data);
 
 	if (!result.success) {
-		return { issues: result.error.issues };
+		return result.state;
 	}
 
 	const { email, token } = result.data;
@@ -35,7 +39,7 @@ const markEmailAsVerifiedAction: ServerAction = async (data) => {
 	);
 
 	if (!decrypted.success) {
-		return { issues: decrypted.error.issues };
+		return formStateFromError(decrypted.error, result.values);
 	}
 
 	if (
@@ -50,7 +54,7 @@ const markEmailAsVerifiedAction: ServerAction = async (data) => {
 	} else {
 		const error = new CodedError(ERROR_CODE.CREDENTIALS_INVALID);
 
-		return error.toJson();
+		return formStateFromError(error, result.values);
 	}
 
 	redirect(`/${locale}/profile`);

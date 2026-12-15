@@ -1,14 +1,13 @@
 import { addDays } from "date-fns";
 import { redirect } from "next/navigation";
-import { ZodError } from "zod/v4";
 
 import * as accountModel from "@/domains/account/model";
 import { ACCOUNT_CREATE_ATTRS } from "@/domains/account/schema";
 import * as sessionModel from "@/domains/session/model";
 import sendAddressVerification from "@/emails/address-verification";
 import { extractLocaleFromRequest } from "@/i18n/server";
-import CodedError from "@/library/coded-error";
-import { normalizeFormData, ServerAction } from "@/library/server-action";
+import { formStateFromError, validateFormData } from "@/library/form-state";
+import type { ServerAction } from "@/library/server-action";
 import {
 	maybeProfileFromSession,
 	writeSessionCookie
@@ -16,7 +15,7 @@ import {
 import * as config from "@/services/config-service/service";
 import * as secretService from "@/services/secret-service/service";
 
-const createProfileAction: ServerAction = async (data) => {
+const createProfileAction: ServerAction = async (_previousState, data) => {
 	"use server";
 
 	const maybeProfile = await maybeProfileFromSession();
@@ -27,10 +26,10 @@ const createProfileAction: ServerAction = async (data) => {
 		redirect(`/${locale}/profile`);
 	}
 
-	const accountAttrs = await normalizeFormData(ACCOUNT_CREATE_ATTRS, data);
+	const accountAttrs = await validateFormData(ACCOUNT_CREATE_ATTRS, data);
 
 	if (!accountAttrs.success) {
-		return { issues: accountAttrs.error.issues };
+		return accountAttrs.state;
 	}
 
 	try {
@@ -67,13 +66,7 @@ const createProfileAction: ServerAction = async (data) => {
 
 		await writeSessionCookie(session);
 	} catch (error: unknown) {
-		if (error instanceof CodedError) {
-			return error.toJson();
-		} else if (error instanceof ZodError) {
-			return { issues: error.issues };
-		} else {
-			throw error;
-		}
+		return formStateFromError(error, accountAttrs.values);
 	}
 
 	redirect(`/${locale}/profile`);

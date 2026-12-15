@@ -9,7 +9,7 @@ import SiteMasthead from "@/components/SiteMasthead/SiteMasthead";
 import { Profile } from "@/domains/profile/schema";
 import { loadPageTranslations } from "@/i18n/server";
 import { SupportedLocale } from "@/i18n/settings";
-import { ServerAction } from "@/library/server-action";
+import type { ServerAction } from "@/library/server-action";
 
 import { ALL as BASE_RESOURCES } from "./data";
 import MenuAutoClose from "./MenuAutoClose";

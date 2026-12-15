@@ -5,12 +5,16 @@ import { ACCOUNT } from "@/domains/account/schema";
 import * as passwordResetModel from "@/domains/password-reset/model";
 import sendForgotPassword from "@/emails/forgot-password";
 import { extractLocaleFromRequest } from "@/i18n/server";
-import { normalizeFormData, ServerAction } from "@/library/server-action";
+import { validateFormData } from "@/library/form-state";
+import type { ServerAction } from "@/library/server-action";
 import { maybeProfileFromSession } from "@/library/session-manager";
 import * as config from "@/services/config-service/service";
 import * as secretService from "@/services/secret-service/service";
 
-const initiateForgotPasswordResetAction: ServerAction = async (data) => {
+const initiateForgotPasswordResetAction: ServerAction = async (
+	_previousState,
+	data
+) => {
 	"use server";
 
 	const maybeProfile = await maybeProfileFromSession();
@@ -21,7 +25,7 @@ const initiateForgotPasswordResetAction: ServerAction = async (data) => {
 		redirect(`/${locale}/profile`);
 	}
 
-	const result = await normalizeFormData(
+	const result = await validateFormData(
 		ACCOUNT.pick({
 			email: true
 		}),
@@ -29,7 +33,7 @@ const initiateForgotPasswordResetAction: ServerAction = async (data) => {
 	);
 
 	if (!result.success) {
-		return { issues: result.error.issues };
+		return result.state;
 	}
 
 	const { email } = result.data;

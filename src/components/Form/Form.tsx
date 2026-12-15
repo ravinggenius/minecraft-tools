@@ -1,73 +1,227 @@
 "use client";
 
-import { AnyFormApi } from "@tanstack/react-form";
+import {
+	AnyFormApi,
+	isGlobalFormValidationError,
+	mergeAndUpdate,
+	useIsomorphicLayoutEffect,
+	useSelector
+} from "@tanstack/react-form";
+import {
+	initialFormState,
+	mergeForm,
+	useTransform
+} from "@tanstack/react-form-nextjs";
 import classNames from "classnames";
 import NextForm from "next/form";
-import { ComponentProps, forwardRef, ReactElement, Ref, useState } from "react";
-import { createContext } from "react";
-import { ZodError } from "zod/v4";
+import {
+	ComponentProps,
+	forwardRef,
+	ReactElement,
+	Ref,
+	useActionState,
+	useRef
+} from "react";
 
 import Debug from "@/components/Debug/Debug";
-import FeedbackList, { Feedback } from "@/components/FeedbackList/FeedbackList";
+import FeedbackList from "@/components/FeedbackList/FeedbackList";
 import Field from "@/components/Field/Field";
 import SubmitButton from "@/components/SubmitButton/SubmitButton";
-import { CodedErrorAttrs } from "@/library/coded-error";
-import { ServerAction } from "@/library/server-action";
+import { feedbackFromErrorMap, messagesFrom } from "@/library/form-feedback";
+import type { ServerAction, ServerFormState } from "@/library/server-action";
 
 import styles from "./Form.module.scss";
 
-export const FormServerFeedbackContext = createContext<FormFeedback>({});
+/**
+ * TanStack creates metadata for paths that have no rendered field (for
+ * example the empty path used by form-level schema errors). Only fields with
+ * a mounted instance render their own feedback, so everything else belongs to
+ * the form.
+ */
+const hasMountedField = (form: AnyFormApi | undefined, path: string) =>
+	Boolean(form?.getFieldInfo(path as never)?.instance);
 
-interface FormFeedback {
-	_?: Array<Feedback> | undefined;
-	[Field: string]: Array<Feedback> | undefined;
-}
+/**
+ * Standard-schema form validators return a record of field paths to issues.
+ * Errors for mounted fields are rendered by those fields already, so only
+ * paths without a matching field (including the empty, form-level path) are
+ * returned here.
+ */
+const formMessagesFrom = (error: unknown, form?: AnyFormApi): Array<string> => {
+	if (typeof error === "string") {
+		return error ? [error] : [];
+	}
 
-const extractFeedbackFrom = (error: unknown) => {
-	if (
-		"code" in (error as CodedErrorAttrs) &&
-		"path" in (error as CodedErrorAttrs)
-	) {
-		return {
-			[(error as CodedErrorAttrs).path!.join(".")]: [
-				{
-					message: (error as CodedErrorAttrs).code,
-					type: "negative"
-				}
-			]
-		} satisfies FormFeedback;
-	} else if ("code" in (error as Pick<CodedErrorAttrs, "code">)) {
-		return {
-			_: [
-				{
-					message: (error as Pick<CodedErrorAttrs, "code">).code,
-					type: "negative"
-				}
-			]
-		} satisfies FormFeedback;
-	} else if ("issues" in (error as ZodError)) {
-		return (error as ZodError).issues.reduce<FormFeedback>(
-			(memo, issue) => {
-				const pathKey = issue.path.join(".") || "_";
+	if (Array.isArray(error)) {
+		return error.flatMap((entry) => formMessagesFrom(entry, form));
+	}
 
-				return {
-					...memo,
-					[pathKey]: [
-						...(memo[pathKey] ?? []),
-						{ message: issue.message, type: "negative" }
-					]
-				};
+	if (!error || typeof error !== "object") {
+		return [];
+	}
+
+	if ("message" in error) {
+		return messagesFrom(error);
+	}
+
+	return Object.entries(error).flatMap(([path, issues]) =>
+		hasMountedField(form, path) ? [] : formMessagesFrom(issues, form)
+	);
+};
+
+const validationMessages = (
+	error: unknown,
+	form?: AnyFormApi
+): Array<string> => {
+	if (!isGlobalFormValidationError(error)) {
+		return formMessagesFrom(error, form);
+	}
+
+	const fields = error.fields ?? {};
+
+	return [
+		...formMessagesFrom(error.form, form),
+		...Object.entries(fields).flatMap(([path, issue]) =>
+			hasMountedField(form, path) ? [] : formMessagesFrom(issue, form)
+		)
+	];
+};
+
+/**
+ * TanStack stores only the form-level part of a global validation error and
+ * copies field errors onto mounted fields. Errors returned for fields that are
+ * not rendered would be dropped, so fold those into the form-level messages
+ * before the state is merged.
+ */
+const serverStateForForm = (
+	state: ServerFormState,
+	form: AnyFormApi
+): ServerFormState => {
+	const onServer = state.errorMap.onServer;
+
+	if (!onServer) return state;
+
+	const formMessages = formMessagesFrom(onServer.form);
+	const fields: Record<string, Array<string>> = {};
+
+	for (const [path, issue] of Object.entries(onServer.fields ?? {})) {
+		const messages = messagesFrom(issue);
+
+		if (hasMountedField(form, path)) {
+			fields[path] = [...(fields[path] ?? []), ...messages];
+		} else {
+			formMessages.push(...messages);
+		}
+	}
+
+	return {
+		...state,
+		errorMap: {
+			onServer: {
+				form:
+					formMessages.length === 0
+						? undefined
+						: formMessages.length === 1
+							? formMessages[0]
+							: formMessages,
+				fields
+			}
+		}
+	};
+};
+
+/**
+ * TanStack clears the form-level server error when a field validates again,
+ * but leaves the copies it wrote onto each field's metadata. Clear both so a
+ * stale server message cannot outlive the server state that produced it.
+ */
+const clearServerErrors = (form: AnyFormApi) => {
+	if (form.state.errorMap.onServer !== undefined) {
+		form.setErrorMap({ onServer: undefined });
+	}
+
+	for (const path of Object.keys(form.fieldInfo)) {
+		const field = form.fieldInfo[path]?.instance;
+
+		if (field?.getMeta().errorMap?.onServer === undefined) continue;
+
+		form.setFieldMeta(path as never, (prev) => ({
+			...prev,
+			errorMap: {
+				...prev.errorMap,
+				onServer: undefined
 			},
-			{}
-		);
-	} else if ("message" in (error as Error)) {
-		return {
-			_: [{ message: (error as Error).message, type: "negative" }]
-		} satisfies FormFeedback;
-	} else {
-		return {} satisfies FormFeedback;
+			errorSourceMap: {
+				...prev.errorSourceMap,
+				onServer: undefined
+			}
+		}));
 	}
 };
+
+function FormFeedbackList({ form }: { form: AnyFormApi }) {
+	const errorMap = useSelector(form.store, (state) => state.errorMap);
+
+	return (
+		<FeedbackList
+			feedback={feedbackFromErrorMap(errorMap, (error) =>
+				validationMessages(error, form)
+			)}
+		/>
+	);
+}
+
+function FormStateSync({
+	form,
+	state
+}: {
+	form: AnyFormApi;
+	state: ServerFormState | undefined;
+}) {
+	const transform = useTransform(
+		(baseForm) =>
+			mergeForm(
+				baseForm,
+				(state ? serverStateForForm(state, form) : state) as never
+			),
+		[state, form]
+	);
+	const values = useSelector(form.store, (formState) => formState.values);
+	const previousState = useRef<ServerFormState | undefined>(initialFormState);
+	const mergedValues = useRef<unknown>(undefined);
+
+	useIsomorphicLayoutEffect(() => {
+		if (state !== previousState.current) {
+			previousState.current = state;
+
+			// A returned state contains server validation errors. Merge it so
+			// TanStack can attach the errors to the matching fields.
+			if (state && state !== initialFormState) {
+				mergeAndUpdate(form, transform as never);
+				mergedValues.current = form.state.values;
+
+				return;
+			}
+
+			// A successful action returns no state. Any errors from an earlier
+			// submission are now stale.
+			if (state === undefined) {
+				mergedValues.current = undefined;
+				clearServerErrors(form);
+			}
+
+			return;
+		}
+
+		// The action state did not change, so a different value means the user
+		// edited the form after the server had reported an error.
+		if (values === mergedValues.current) return;
+
+		clearServerErrors(form);
+	}, [form, state, transform, values]);
+
+	return null;
+}
 
 export default forwardRef(function ActionForm(
 	{
@@ -91,29 +245,43 @@ export default forwardRef(function ActionForm(
 	},
 	ref: Ref<HTMLFormElement>
 ) {
-	const [serverFeedback, setServerFeedback] = useState<FormFeedback>({});
-
-	const feedback = serverFeedback._ ?? [];
-
-	const clientServerAction: ServerAction = async (data) => {
-		const reply = await serverAction(data);
-
-		if (reply) {
-			setServerFeedback(extractFeedbackFrom(reply));
-		}
-	};
+	const [state, dispatch] = useActionState<
+		ServerFormState | undefined,
+		FormData
+	>(serverAction, initialFormState);
 
 	return (
 		<NextForm
 			{...{ ref }}
-			action={clientServerAction}
+			action={dispatch}
 			className={classNames(styles.form, className)}
+			// The native action always runs so the server stays authoritative
+			// and the form still works without JavaScript. `handleSubmit` runs
+			// the client validators in parallel; the server validates the
+			// submitted data again, so an invalid client value does not stop
+			// the request from producing authoritative feedback.
+			onSubmit={
+				form
+					? () => {
+							void form.handleSubmit();
+						}
+					: undefined
+			}
 		>
-			<FeedbackList {...{ feedback }} />
+			{form ? <FormStateSync {...{ form, state }} /> : null}
 
-			<FormServerFeedbackContext value={serverFeedback}>
-				{children}
-			</FormServerFeedbackContext>
+			{form ? (
+				<FormFeedbackList {...{ form }} />
+			) : (
+				<FeedbackList
+					feedback={feedbackFromErrorMap(
+						state?.errorMap,
+						validationMessages
+					)}
+				/>
+			)}
+
+			{children}
 
 			<SubmitButton label={submitLabel} variant={submitVariant} />
 
@@ -123,7 +291,7 @@ export default forwardRef(function ActionForm(
 						formId: form?.formId ?? "<undefined>",
 						defaultValues:
 							form?.options.defaultValues ?? "<undefined>",
-						feedback
+						errorMap: state?.errorMap ?? form?.state.errorMap
 					}}
 				/>
 			) : null}

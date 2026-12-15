@@ -5,16 +5,14 @@ import {
 	ChangeEventHandler,
 	ComponentProps,
 	FocusEventHandler,
-	useContext,
 	useId,
 	useState
 } from "react";
 
 import { useFieldContext } from "@/hooks/app-form";
 
-import { Feedback } from "../FeedbackList/FeedbackList";
 import { FieldMeta } from "../Field/Field";
-import { FormServerFeedbackContext } from "../Form/Form";
+import { fieldFeedback } from "../Field/field-feedback";
 
 import TextField from "./TextField";
 
@@ -32,8 +30,6 @@ export default function AppTextField(
 	> &
 		Partial<Pick<ComponentProps<typeof TextField>, "id">>
 ) {
-	const serverFeedback = useContext(FormServerFeedbackContext);
-
 	const id = useId();
 
 	const field = useFieldContext<string | undefined>();
@@ -56,15 +52,7 @@ export default function AppTextField(
 	return (
 		<TextField
 			{...props}
-			feedback={[
-				...(serverFeedback[field.name] ?? []),
-				...field.state.meta.errors
-					.filter(Boolean)
-					.map<Feedback>((error) => ({
-						message: error.message,
-						type: "negative"
-					}))
-			]}
+			feedback={fieldFeedback(field.state.meta)}
 			id={props.id ?? id}
 			meta={
 				{

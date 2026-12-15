@@ -30,6 +30,22 @@ describe("ensureCronAuthorized", () => {
 		).toBe(401);
 	});
 
+	it("rejects a secret shorter than the expected secret", () => {
+		expect(
+			ensureCronAuthorized(
+				request({ authorization: "Bearer very-secre" })
+			)?.status
+		).toBe(401);
+	});
+
+	it("rejects a secret longer than the expected secret", () => {
+		expect(
+			ensureCronAuthorized(
+				request({ authorization: "Bearer very-secret-extra" })
+			)?.status
+		).toBe(401);
+	});
+
 	it("accepts requests with the expected secret", () => {
 		expect(
 			ensureCronAuthorized(

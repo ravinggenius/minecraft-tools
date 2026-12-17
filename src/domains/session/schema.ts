@@ -19,3 +19,7 @@ export const SESSION_CREDENTIALS = ACCOUNT.pick({
 });
 
 export type SessionCredentials = z.infer<typeof SESSION_CREDENTIALS>;
+
+export interface SessionContext {
+	ip?: string | undefined;
+}

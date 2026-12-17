@@ -8,11 +8,14 @@ import * as secretService from "@/services/secret-service/service";
 
 import * as accountModel from "../account/model";
 import { ACCOUNT } from "../account/schema";
+import * as throttle from "../throttle/model";
+import type { Throttle } from "../throttle/schema";
 
 import {
 	SESSION,
 	Session,
 	SESSION_CREDENTIALS,
+	SessionContext,
 	SessionCredentials
 } from "./schema";
 
@@ -20,40 +23,59 @@ if (process.env.NEXT_RUNTIME === "nodejs") {
 	await import("server-only");
 }
 
-export const create = async (attrs: SessionCredentials) => {
+export const LOGIN_SCOPE = "login" as const;
+
+const failedLogin = async (keys: ReadonlyArray<Throttle["key"]>) => {
+	await throttle.recordFailure(keys);
+
+	throw new CodedError(ERROR_CODE.CREDENTIALS_INVALID);
+};
+
+export const create = async (
+	attrs: SessionCredentials,
+	context: SessionContext = {}
+) => {
 	const { email, password } = await SESSION_CREDENTIALS.parseAsync(attrs);
+
+	const throttleKeys = throttle.keysFor(LOGIN_SCOPE, email, context.ip);
+
+	if (await throttle.isLocked(throttleKeys)) {
+		throw new CodedError(ERROR_CODE.TOO_MANY_ATTEMPTS);
+	}
 
 	const maybeAccountPlusHashword = await accountModel.findByEmail(email);
 
 	if (!maybeAccountPlusHashword) {
-		throw new CodedError(ERROR_CODE.CREDENTIALS_INVALID);
+		return failedLogin(throttleKeys);
 	}
 
 	const { id: accountId, hashword } = maybeAccountPlusHashword;
 
-	if (await secretService.compare(password, hashword)) {
-		const expiresAt = add(new Date(), {
-			seconds: config.sessionMaxAgeSeconds
-		});
-
-		return (await pool).one(sql.type(SESSION)`
-			INSERT INTO
-				sessions (account_id, expires_at)
-			VALUES
-				(
-					${accountId},
-					${expiresAt.toJSON()}
-				)
-			RETURNING
-				id,
-				created_at,
-				updated_at,
-				expires_at,
-				account_id
-		`);
-	} else {
-		throw new CodedError(ERROR_CODE.CREDENTIALS_INVALID);
+	if (!(await secretService.compare(password, hashword))) {
+		return failedLogin(throttleKeys);
 	}
+
+	await throttle.clear(throttleKeys);
+
+	const expiresAt = add(new Date(), {
+		seconds: config.sessionMaxAgeSeconds
+	});
+
+	return (await pool).one(sql.type(SESSION)`
+		INSERT INTO
+			sessions (account_id, expires_at)
+		VALUES
+			(
+				${accountId},
+				${expiresAt.toJSON()}
+			)
+		RETURNING
+			id,
+			created_at,
+			updated_at,
+			expires_at,
+			account_id
+	`);
 };
 
 export const verify = async (sessionId: Session["id"]) =>

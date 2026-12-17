@@ -11,6 +11,8 @@
 
 \i password-reset/structure.sql
 
+\i throttle/structure.sql
+
 \i permission/structure.sql
 
 \i session/structure.sql

@@ -54,6 +54,29 @@ export const encryptionSecret = z
 
 export const hostUrl = z.url().parse(process.env.HOST_URL);
 
+export const throttle = {
+	failureDelayMs: z
+		.string()
+		.transform((n) => Number.parseInt(n, 10))
+		.pipe(z.int().nonnegative())
+		.parse(process.env.THROTTLE_FAILURE_DELAY_MS),
+	lockoutSeconds: z
+		.string()
+		.transform((n) => Number.parseInt(n, 10))
+		.pipe(z.int().positive())
+		.parse(process.env.THROTTLE_LOCKOUT_SECONDS),
+	maxAttempts: z
+		.string()
+		.transform((n) => Number.parseInt(n, 10))
+		.pipe(z.int().positive())
+		.parse(process.env.THROTTLE_MAX_ATTEMPTS),
+	windowSeconds: z
+		.string()
+		.transform((n) => Number.parseInt(n, 10))
+		.pipe(z.int().positive())
+		.parse(process.env.THROTTLE_WINDOW_SECONDS)
+};
+
 export const nodeEnv = z
 	.enum(["development", "production", "test"])
 	.default("development")
@@ -64,6 +87,19 @@ export const isDevelopment = nodeEnv === "development";
 export const isProduction = nodeEnv === "production";
 
 export const isTest = nodeEnv === "test";
+
+/**
+ * Whether the host is trusted to set the client IP header itself.
+ */
+export const isTrustedHost = FLEXIBLE_BOOL.parse(process.env.IS_TRUSTED_HOST);
+
+/**
+ * Request header that the host sets to the connecting client's IP address.
+ */
+export const trustedClientIpHeader = z
+	.string()
+	.min(1)
+	.parse(process.env.TRUSTED_CLIENT_IP_HEADER);
 
 export const sessionCookieOptions = {
 	httpOnly: true,

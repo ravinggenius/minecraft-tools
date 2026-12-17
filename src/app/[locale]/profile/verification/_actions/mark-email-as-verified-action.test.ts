@@ -19,7 +19,13 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/i18n/server", () => ({
-	extractLocaleFromRequest: vi.fn(async () => "en-US")
+	extractLocaleFromRequest: vi.fn(async () => "en-US"),
+	loadPageTranslations: vi.fn(async () => ({
+		t: (key: string) =>
+			key === "credentials-invalid"
+				? "The email or password is incorrect, or the link is invalid or expired."
+				: key
+	}))
 }));
 
 vi.mock("@/domains/account/model", () => accountModelMock);
@@ -83,7 +89,9 @@ describe("markEmailAsVerifiedAction", () => {
 			formData({ token: "corrupted-token" })
 		);
 
-		expect(state?.errorMap?.onServer?.form).toBe("credentials-invalid");
+		expect(state?.errorMap?.onServer?.form).toBe(
+			"The email or password is incorrect, or the link is invalid or expired."
+		);
 		expect(accountModelMock.findByEmail).not.toHaveBeenCalled();
 		expect(accountModelMock.markEmailAsVerified).not.toHaveBeenCalled();
 		expect(redirectMock).not.toHaveBeenCalled();
@@ -114,7 +122,9 @@ describe("markEmailAsVerifiedAction", () => {
 			formData({ token: "sealed-token" })
 		);
 
-		expect(state?.errorMap?.onServer?.form).toBe("credentials-invalid");
+		expect(state?.errorMap?.onServer?.form).toBe(
+			"The email or password is incorrect, or the link is invalid or expired."
+		);
 		expect(accountModelMock.markEmailAsVerified).not.toHaveBeenCalled();
 		expect(redirectMock).not.toHaveBeenCalled();
 	});
@@ -131,7 +141,9 @@ describe("markEmailAsVerifiedAction", () => {
 			formData({ token: "sealed-token" })
 		);
 
-		expect(state?.errorMap?.onServer?.form).toBe("credentials-invalid");
+		expect(state?.errorMap?.onServer?.form).toBe(
+			"The email or password is incorrect, or the link is invalid or expired."
+		);
 		expect(accountModelMock.markEmailAsVerified).not.toHaveBeenCalled();
 		expect(redirectMock).not.toHaveBeenCalled();
 	});
@@ -148,7 +160,9 @@ describe("markEmailAsVerifiedAction", () => {
 			formData({ token: "sealed-token" })
 		);
 
-		expect(state?.errorMap?.onServer?.form).toBe("credentials-invalid");
+		expect(state?.errorMap?.onServer?.form).toBe(
+			"The email or password is incorrect, or the link is invalid or expired."
+		);
 		expect(accountModelMock.markEmailAsVerified).not.toHaveBeenCalled();
 		expect(redirectMock).not.toHaveBeenCalled();
 	});

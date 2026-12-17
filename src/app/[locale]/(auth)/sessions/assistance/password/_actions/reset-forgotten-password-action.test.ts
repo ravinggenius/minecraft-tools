@@ -27,7 +27,13 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/i18n/server", () => ({
-	extractLocaleFromRequest: vi.fn(async () => "en-US")
+	extractLocaleFromRequest: vi.fn(async () => "en-US"),
+	loadPageTranslations: vi.fn(async () => ({
+		t: (key: string) =>
+			key === "credentials-invalid"
+				? "The email or password is incorrect, or the link is invalid or expired."
+				: key
+	}))
 }));
 
 vi.mock("@/domains/password-reset/model", () => passwordResetModelMock);
@@ -90,7 +96,9 @@ describe("resetForgottenPasswordAction", () => {
 			formData(validForm)
 		);
 
-		expect(state?.errorMap?.onServer?.form).toBe("credentials-invalid");
+		expect(state?.errorMap?.onServer?.form).toBe(
+			"The email or password is incorrect, or the link is invalid or expired."
+		);
 		expect(passwordResetModelMock.reset).not.toHaveBeenCalled();
 		expect(redirectMock).not.toHaveBeenCalled();
 	});
@@ -106,7 +114,9 @@ describe("resetForgottenPasswordAction", () => {
 			formData(validForm)
 		);
 
-		expect(state?.errorMap?.onServer?.form).toBe("credentials-invalid");
+		expect(state?.errorMap?.onServer?.form).toBe(
+			"The email or password is incorrect, or the link is invalid or expired."
+		);
 		expect(passwordResetModelMock.reset).not.toHaveBeenCalled();
 		expect(redirectMock).not.toHaveBeenCalled();
 	});
@@ -122,7 +132,9 @@ describe("resetForgottenPasswordAction", () => {
 			formData(validForm)
 		);
 
-		expect(state?.errorMap?.onServer?.form).toBe("credentials-invalid");
+		expect(state?.errorMap?.onServer?.form).toBe(
+			"The email or password is incorrect, or the link is invalid or expired."
+		);
 		expect(passwordResetModelMock.reset).not.toHaveBeenCalled();
 		expect(redirectMock).not.toHaveBeenCalled();
 	});
@@ -136,7 +148,9 @@ describe("resetForgottenPasswordAction", () => {
 			formData(validForm)
 		);
 
-		expect(state?.errorMap?.onServer?.form).toBe("credentials-invalid");
+		expect(state?.errorMap?.onServer?.form).toBe(
+			"The email or password is incorrect, or the link is invalid or expired."
+		);
 		expect(sessionModelMock.create).not.toHaveBeenCalled();
 		expect(redirectMock).not.toHaveBeenCalled();
 	});

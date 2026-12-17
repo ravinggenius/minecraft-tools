@@ -25,7 +25,7 @@ export default function VerifyEmailtForm({
 
 	useEffect(() => {
 		formElement.current?.requestSubmit();
-	});
+	}, []);
 
 	return (
 		<Form
@@ -34,12 +34,6 @@ export default function VerifyEmailtForm({
 			ref={formElement}
 			submitLabel={t("submit")}
 		>
-			<input
-				name="email"
-				type="hidden"
-				value={query.get("email") ?? ""}
-			/>
-
 			<input
 				name="token"
 				type="hidden"

@@ -42,7 +42,6 @@ const resendEmailVerificationAction: ServerAction = async () => {
 		);
 
 		verificationUrl.search = new URLSearchParams({
-			email: account.email,
 			token
 		}).toString();
 

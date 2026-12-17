@@ -5,7 +5,6 @@ import { extractLocaleFromRequest } from "@/i18n/server";
 import CodedError, { ERROR_CODE } from "@/library/coded-error";
 import { formStateFromError, validateFormData } from "@/library/form-state";
 import type { ServerAction } from "@/library/server-action";
-import { maybeProfileFromSession } from "@/library/session-manager";
 import * as secretService from "@/services/secret-service/service";
 
 import { DATA, TOKEN } from "./mark-email-as-verified-action.schema";
@@ -16,13 +15,7 @@ const markEmailAsVerifiedAction: ServerAction = async (
 ) => {
 	"use server";
 
-	const maybeProfile = await maybeProfileFromSession();
-
 	const locale = await extractLocaleFromRequest();
-
-	if (!maybeProfile) {
-		redirect(`/${locale}/profile`);
-	}
 
 	const result = await validateFormData(DATA, data);
 
@@ -30,17 +23,28 @@ const markEmailAsVerifiedAction: ServerAction = async (
 		return result.state;
 	}
 
-	const { email, token } = result.data;
+	const { token } = result.data;
 
-	const account = await accountModel.findByEmail(email);
+	let payload: unknown;
 
-	const decrypted = await TOKEN.safeParseAsync(
-		await secretService.decrypt(token)
-	);
+	try {
+		payload = await secretService.decrypt(token);
+	} catch (error: unknown) {
+		return formStateFromError(
+			new CodedError(ERROR_CODE.CREDENTIALS_INVALID, {
+				cause: error instanceof Error ? error : undefined
+			}),
+			result.values
+		);
+	}
+
+	const decrypted = await TOKEN.safeParseAsync(payload);
 
 	if (!decrypted.success) {
 		return formStateFromError(decrypted.error, result.values);
 	}
+
+	const account = await accountModel.findByEmail(decrypted.data.email);
 
 	if (
 		account &&

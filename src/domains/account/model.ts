@@ -177,20 +177,14 @@ export const markEmailAsVerified = async (id: Account["id"]) => {
 	`);
 };
 
-export const isEmailVerified = async (email: Account["email"]) => {
-	const result = await (
-		await pool
-	).maybeOneFirst(sql.type(z.object({ isVerified: z.boolean() }))`
+export const isEmailVerified = async (email: Account["email"]) =>
+	(await pool).exists(sql.type(VOID)`
 		SELECT
-			email_verified_at < now() AS "is_verified"
+			1
 		FROM
 			accounts
 		WHERE
 			email = ${email}::email
 			AND email_verified_at IS NOT NULL
-		LIMIT
-			1
+			AND email_verified_at <= now()
 	`);
-
-	return Boolean(result);
-};

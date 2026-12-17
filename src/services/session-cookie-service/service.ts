@@ -21,9 +21,23 @@ export const write = async (payload: string, expiresAt: Date) =>
 export const read = cache(async () => {
 	const token = (await cookies()).get(config.sessionName)?.value;
 
-	return token
-		? await (secretService.decrypt(token) as Promise<string>)
-		: undefined;
+	if (!token) {
+		return undefined;
+	}
+
+	try {
+		return await (secretService.decrypt(token) as Promise<string>);
+	} catch {
+		try {
+			await clear();
+		} catch {
+			// Server Components cannot modify cookies. Treating the cookie as
+			// absent is still enough to log the request out; the browser will
+			// replace it once the response clears or overwrites the cookie.
+		}
+
+		return undefined;
+	}
 });
 
 export const clear = async () => (await cookies()).delete(config.sessionName);

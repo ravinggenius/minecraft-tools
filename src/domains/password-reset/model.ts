@@ -7,11 +7,14 @@ import { pool, sql } from "@/services/datastore-service/service";
 import * as secretService from "@/services/secret-service/service";
 
 import { ACCOUNT } from "../account/schema";
+import { LOGIN_SCOPE } from "../session/model";
+import * as throttle from "../throttle/model";
 
 import {
 	PASSWORD_RESET,
 	PASSWORD_RESET_RESET_ATTRS,
 	PasswordReset,
+	PasswordResetContext,
 	PasswordResetResetAttrs
 } from "./schema";
 
@@ -52,7 +55,10 @@ export const create = async ({
 	`);
 };
 
-export const reset = async (attrs: PasswordResetResetAttrs) => {
+export const reset = async (
+	attrs: PasswordResetResetAttrs,
+	context: PasswordResetContext = {}
+) => {
 	const { email, nonce, password, passwordConfirmation } =
 		await PASSWORD_RESET_RESET_ATTRS.parseAsync(attrs);
 
@@ -63,6 +69,7 @@ export const reset = async (attrs: PasswordResetResetAttrs) => {
 	}
 
 	const hashword = await secretService.hash(password);
+	const throttleKeys = throttle.keysFor(LOGIN_SCOPE, email, context.ip);
 
 	return (await pool).transaction(async (transaction) => {
 		const updatedAccount = await transaction.maybeOne(sql.type(
@@ -111,6 +118,8 @@ export const reset = async (attrs: PasswordResetResetAttrs) => {
 				email = ${email}::email
 				AND nonce = ${nonce}
 		`);
+
+		await throttle.clear(throttleKeys, transaction);
 
 		return true;
 	});

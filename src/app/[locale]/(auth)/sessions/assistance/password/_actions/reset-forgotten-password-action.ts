@@ -5,6 +5,7 @@ import * as sessionModel from "@/domains/session/model";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import CodedError, { ERROR_CODE } from "@/library/coded-error";
 import { formStateFromError, validateFormData } from "@/library/form-state";
+import { getClientIp } from "@/library/request-ip";
 import type { ServerAction } from "@/library/server-action";
 import {
 	maybeProfileFromSession,
@@ -23,6 +24,8 @@ const resetForgottenPasswordAction: ServerAction = async (
 	const maybeProfile = await maybeProfileFromSession();
 
 	const locale = await extractLocaleFromRequest();
+
+	const ip = await getClientIp();
 
 	if (maybeProfile) {
 		redirect(`/${locale}/profile`);
@@ -66,12 +69,15 @@ const resetForgottenPasswordAction: ServerAction = async (
 	}
 
 	try {
-		const isChanged = await passwordResetModel.reset({
-			email: decrypted.data.email,
-			nonce: decrypted.data.nonce,
-			password,
-			passwordConfirmation
-		});
+		const isChanged = await passwordResetModel.reset(
+			{
+				email: decrypted.data.email,
+				nonce: decrypted.data.nonce,
+				password,
+				passwordConfirmation
+			},
+			{ ip }
+		);
 
 		if (!isChanged) {
 			return formStateFromError(
@@ -80,10 +86,13 @@ const resetForgottenPasswordAction: ServerAction = async (
 			);
 		}
 
-		const session = await sessionModel.create({
-			email,
-			password
-		});
+		const session = await sessionModel.create(
+			{
+				email,
+				password
+			},
+			{ ip }
+		);
 
 		await writeSessionCookie(session);
 	} catch (error: unknown) {

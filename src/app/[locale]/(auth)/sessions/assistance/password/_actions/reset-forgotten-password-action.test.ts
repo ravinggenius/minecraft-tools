@@ -17,6 +17,10 @@ const secretMock = vi.hoisted(() => ({
 	decrypt: vi.fn()
 }));
 
+const requestIpMock = vi.hoisted(() => ({
+	getClientIp: vi.fn()
+}));
+
 const sessionManagerMock = vi.hoisted(() => ({
 	maybeProfileFromSession: vi.fn(),
 	writeSessionCookie: vi.fn()
@@ -41,6 +45,8 @@ vi.mock("@/domains/password-reset/model", () => passwordResetModelMock);
 vi.mock("@/domains/session/model", () => sessionModelMock);
 
 vi.mock("@/services/secret-service/service", () => secretMock);
+
+vi.mock("@/library/request-ip", () => requestIpMock);
 
 vi.mock("@/library/session-manager", () => sessionManagerMock);
 
@@ -83,6 +89,8 @@ describe("resetForgottenPasswordAction", () => {
 		passwordResetModelMock.reset.mockReset();
 		sessionModelMock.create.mockReset();
 		secretMock.decrypt.mockReset();
+		requestIpMock.getClientIp.mockReset();
+		requestIpMock.getClientIp.mockResolvedValue("203.0.113.7");
 		sessionManagerMock.maybeProfileFromSession.mockReset();
 		sessionManagerMock.writeSessionCookie.mockReset();
 		sessionManagerMock.maybeProfileFromSession.mockResolvedValue(undefined);
@@ -162,19 +170,34 @@ describe("resetForgottenPasswordAction", () => {
 
 		await resetForgottenPasswordAction(undefined, formData(validForm));
 
-		expect(passwordResetModelMock.reset).toHaveBeenCalledWith({
-			email,
-			nonce: validToken.nonce,
-			password,
-			passwordConfirmation: password
-		});
-		expect(sessionModelMock.create).toHaveBeenCalledWith({
-			email,
-			password
-		});
+		expect(passwordResetModelMock.reset).toHaveBeenCalledWith(
+			{
+				email,
+				nonce: validToken.nonce,
+				password,
+				passwordConfirmation: password
+			},
+			{ ip: "203.0.113.7" }
+		);
+		expect(sessionModelMock.create).toHaveBeenCalledWith(
+			{
+				email,
+				password
+			},
+			{ ip: "203.0.113.7" }
+		);
 		expect(sessionManagerMock.writeSessionCookie).toHaveBeenCalledWith(
 			session
 		);
 		expect(redirectMock).toHaveBeenCalledWith("/en-US/profile");
+	});
+
+	it("does not create a session when the reset is rejected", async () => {
+		secretMock.decrypt.mockResolvedValue(validToken);
+		passwordResetModelMock.reset.mockResolvedValue(false);
+
+		await resetForgottenPasswordAction(undefined, formData(validForm));
+
+		expect(sessionModelMock.create).not.toHaveBeenCalled();
 	});
 });

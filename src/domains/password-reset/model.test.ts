@@ -14,6 +14,12 @@ const secretMock = vi.hoisted(() => ({
 }));
 
 vi.mock("@/services/config-service/service", () => ({
+	throttle: {
+		failureDelayMs: 0,
+		lockoutSeconds: 900,
+		maxAttempts: 5,
+		windowSeconds: 900
+	},
 	sessionAssistancePasswordResetExpiryMinutes: 30
 }));
 
@@ -64,11 +70,11 @@ describe("password-reset model reset", () => {
 		secretMock.hash.mockClear();
 	});
 
-	it("updates the password and deletes sessions and reset tokens in one transaction", async () => {
-		await expect(reset(attrs)).resolves.toBe(true);
+	it("updates the password and deletes sessions, reset tokens, and throttles in one transaction", async () => {
+		await expect(reset(attrs, { ip: "203.0.113.7" })).resolves.toBe(true);
 
 		expect(secretMock.hash).toHaveBeenCalledWith(attrs.password);
-		expect(state.queries).toHaveLength(3);
+		expect(state.queries).toHaveLength(4);
 		expect(state.queries[0]?.sql).toContain(
 			"email_verified_at IS NOT NULL"
 		);
@@ -76,6 +82,11 @@ describe("password-reset model reset", () => {
 		expect(state.queries[1]?.sql).toContain("DELETE FROM sessions");
 		expect(state.queries[1]?.values).toContain(state.account?.id);
 		expect(state.queries[2]?.sql).toContain("DELETE FROM password_resets");
+		expect(state.queries[3]?.sql).toContain("DELETE FROM throttles");
+		expect(state.queries[3]?.values).toContainEqual([
+			"login:account:player@example.com",
+			"login:ip:203.0.113.7"
+		]);
 	});
 
 	it("returns false without deleting sessions when the reset token is not valid", async () => {

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import * as passwordResetModel from "@/domains/password-reset/model";
 import * as sessionModel from "@/domains/session/model";
 import { extractLocaleFromRequest } from "@/i18n/server";
+import CodedError, { ERROR_CODE } from "@/library/coded-error";
 import { formStateFromError, validateFormData } from "@/library/form-state";
 import type { ServerAction } from "@/library/server-action";
 import {
@@ -35,37 +36,58 @@ const resetForgottenPasswordAction: ServerAction = async (
 
 	const { email, token, password, passwordConfirmation } = result.data;
 
-	const decrypted = await TOKEN.safeParseAsync(
-		await secretService.decrypt(token)
-	);
+	let payload: unknown;
+
+	try {
+		payload = await secretService.decrypt(token);
+	} catch (error: unknown) {
+		return formStateFromError(
+			new CodedError(ERROR_CODE.CREDENTIALS_INVALID, {
+				cause: error instanceof Error ? error : undefined
+			}),
+			result.values
+		);
+	}
+
+	const decrypted = await TOKEN.safeParseAsync(payload);
 
 	if (!decrypted.success) {
 		return formStateFromError(decrypted.error, result.values);
 	}
 
 	if (
-		decrypted.data.email === email &&
-		new Date(decrypted.data.expiresAt) > new Date()
+		decrypted.data.email !== email ||
+		new Date(decrypted.data.expiresAt) <= new Date()
 	) {
-		try {
-			const isChanged = await passwordResetModel.reset({
-				email: decrypted.data.email,
-				nonce: decrypted.data.nonce,
-				password,
-				passwordConfirmation
-			});
+		return formStateFromError(
+			new CodedError(ERROR_CODE.CREDENTIALS_INVALID),
+			result.values
+		);
+	}
 
-			if (isChanged) {
-				const session = await sessionModel.create({
-					email,
-					password
-				});
+	try {
+		const isChanged = await passwordResetModel.reset({
+			email: decrypted.data.email,
+			nonce: decrypted.data.nonce,
+			password,
+			passwordConfirmation
+		});
 
-				await writeSessionCookie(session);
-			}
-		} catch (error: unknown) {
-			return formStateFromError(error, result.values);
+		if (!isChanged) {
+			return formStateFromError(
+				new CodedError(ERROR_CODE.CREDENTIALS_INVALID),
+				result.values
+			);
 		}
+
+		const session = await sessionModel.create({
+			email,
+			password
+		});
+
+		await writeSessionCookie(session);
+	} catch (error: unknown) {
+		return formStateFromError(error, result.values);
 	}
 
 	redirect(`/${locale}/profile`);

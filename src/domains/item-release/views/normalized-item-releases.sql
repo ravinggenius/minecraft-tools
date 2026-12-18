@@ -10,8 +10,8 @@
 CREATE VIEW public.normalized_item_releases AS
 WITH
 	fir AS (
-		SELECT
-			f.id,
+		SELECT DISTINCT
+			ON (f.item_identity_id, f.edition, f.release_id) f.id,
 			f.release_id,
 			f.item_id,
 			f.item_identity_id,
@@ -31,6 +31,11 @@ WITH
 		FROM
 			public.flattened_item_releases AS f
 			INNER JOIN public.normalized_releases AS nr ON nr.id = f.release_id
+		ORDER BY
+			f.item_identity_id ASC,
+			f.edition ASC,
+			f.release_id ASC,
+			f.id DESC
 	),
 	ranked AS (
 		SELECT

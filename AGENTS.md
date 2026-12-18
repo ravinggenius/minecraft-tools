@@ -1,5 +1,11 @@
 # Project instructions
 
+## Code style
+
+- Avoid imperative constructs whenever possible. Prefer declarative approaches such as `Array.prototype.reduce`, `map`, `flatMap`, and `filter`.
+- Use `Array<T>` syntax, never `T[]`.
+- Derive types and schemas from their source definitions instead of duplicating them, so the relationship between source and usage is maintained.
+
 ## Database work
 
 - Always run migrations, schema checks, and query experiments against a scratch database.

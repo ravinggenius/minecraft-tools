@@ -42,7 +42,9 @@ BEGIN
 					r.id,
 					ROW_NUMBER() OVER (
 						PARTITION BY r.edition
-						ORDER BY min(pr.production_released_on) DESC
+						ORDER BY
+							min(pr.production_released_on) DESC,
+							min(pr.id::TEXT) DESC
 					) = 1 AS is_latest
 				FROM releases AS r
 				INNER JOIN platform_releases AS pr ON r.id = pr.release_id

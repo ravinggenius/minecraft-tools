@@ -4,7 +4,10 @@ import { z, ZodError, ZodType } from "zod/v4";
 import { ITEM_COLOR } from "@/domains/item-color/schema";
 import { ITEM_RARITY } from "@/domains/item-rarity/schema";
 import * as itemReleaseModel from "@/domains/item-release/model";
-import { IMPORT_ITEM_RELEASE } from "@/domains/item-release/schema";
+import {
+	IMPORT_ITEM_RELEASE,
+	ImportItemRelease
+} from "@/domains/item-release/schema";
 import { ITEM_STACK_SIZE } from "@/domains/item-stack-size/schema";
 import { ITEM_TRANSLATION_KEY } from "@/domains/item-translation-key/schema";
 import * as releaseModel from "@/domains/release/model";
@@ -155,13 +158,17 @@ const itemReleases = rawImportItems
 		}
 	});
 
-const results = await settleSequentially(
-	itemReleases,
-	itemReleaseModel.doImport
-);
+const itemReleaseGroups = itemReleases.reduce((groups, itemRelease) => {
+	const key = `${itemRelease.identifier}\u0000${itemRelease.variant ?? ""}`;
+
+	return new Map(groups).set(key, [...(groups.get(key) ?? []), itemRelease]);
+}, new Map<string, Array<ImportItemRelease>>());
+
+const groups = Array.from(itemReleaseGroups.values());
+const results = await settleSequentially(groups, itemReleaseModel.doImport);
 
 const failures = results.flatMap((result, index) => {
-	const item = itemReleases[index];
+	const item = groups[index][0];
 
 	return result.status === "rejected"
 		? [

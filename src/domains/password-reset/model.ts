@@ -6,10 +6,15 @@ import { VOID } from "@/services/datastore-service/schema";
 import { pool, sql } from "@/services/datastore-service/service";
 import * as secretService from "@/services/secret-service/service";
 
+import { ACCOUNT } from "../account/schema";
+import { LOGIN_SCOPE } from "../session/model";
+import * as throttle from "../throttle/model";
+
 import {
 	PASSWORD_RESET,
 	PASSWORD_RESET_RESET_ATTRS,
 	PasswordReset,
+	PasswordResetContext,
 	PasswordResetResetAttrs
 } from "./schema";
 
@@ -50,7 +55,10 @@ export const create = async ({
 	`);
 };
 
-export const reset = async (attrs: PasswordResetResetAttrs) => {
+export const reset = async (
+	attrs: PasswordResetResetAttrs,
+	context: PasswordResetContext = {}
+) => {
 	const { email, nonce, password, passwordConfirmation } =
 		await PASSWORD_RESET_RESET_ATTRS.parseAsync(attrs);
 
@@ -61,9 +69,14 @@ export const reset = async (attrs: PasswordResetResetAttrs) => {
 	}
 
 	const hashword = await secretService.hash(password);
+	const throttleKeys = throttle.keysFor(LOGIN_SCOPE, email, context.ip);
 
 	return (await pool).transaction(async (transaction) => {
-		const { rowCount } = await transaction.query(sql.type(VOID)`
+		const updatedAccount = await transaction.maybeOne(sql.type(
+			ACCOUNT.pick({
+				id: true
+			})
+		)`
 			WITH
 				resettable_account AS (
 					SELECT
@@ -73,7 +86,8 @@ export const reset = async (attrs: PasswordResetResetAttrs) => {
 						INNER JOIN password_resets AS pr ON a.email = pr.email
 					WHERE
 						a.email = ${email}::email
-						AND a.email_verified_at < now()
+						AND a.email_verified_at IS NOT NULL
+						AND a.email_verified_at <= now()
 						AND pr.nonce = ${nonce}
 						AND pr.expires_at > now()
 				)
@@ -84,20 +98,30 @@ export const reset = async (attrs: PasswordResetResetAttrs) => {
 				resettable_account
 			WHERE
 				id = resettable_account.account_id
+			RETURNING
+				id
 		`);
 
-		const success = rowCount === 1;
-
-		if (success) {
-			await transaction.query(sql.type(VOID)`
-				DELETE FROM password_resets
-				WHERE
-					email = ${email}::email
-					AND nonce = ${nonce}
-			`);
+		if (!updatedAccount) {
+			return false;
 		}
 
-		return success;
+		await transaction.query(sql.type(VOID)`
+			DELETE FROM sessions
+			WHERE
+				account_id = ${updatedAccount.id}
+		`);
+
+		await transaction.query(sql.type(VOID)`
+			DELETE FROM password_resets
+			WHERE
+				email = ${email}::email
+				AND nonce = ${nonce}
+		`);
+
+		await throttle.clear(throttleKeys, transaction);
+
+		return true;
 	});
 };
 

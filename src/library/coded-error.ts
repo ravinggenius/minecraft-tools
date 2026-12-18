@@ -3,6 +3,7 @@ export const ERROR_CODE = {
 	CREDENTIALS_INVALID: "credentials-invalid",
 	DUPLICATE_ENTRY: "duplicate-entry",
 	SEARCH_QUERY_INVALID: "invalid-search-query",
+	TOO_MANY_ATTEMPTS: "too-many-attempts",
 	UNKNOWN: "unknown"
 } as const;
 

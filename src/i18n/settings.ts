@@ -8,7 +8,7 @@ export const FALLBACK_LOCALE = SUPPORTED_LOCALES[0];
 
 export type SupportedLocale = (typeof SUPPORTED_LOCALES)[number];
 
-const SHARED_NAMESPACES = ["branding", "domains"] as const;
+const SHARED_NAMESPACES = ["branding", "coded-error", "domains"] as const;
 
 export const cookieName = config.i18nName;
 

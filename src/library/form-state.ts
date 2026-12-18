@@ -5,6 +5,8 @@ import {
 } from "@tanstack/react-form-nextjs";
 import { ZodError, type ZodType } from "zod/v4";
 
+import { extractLocaleFromRequest, loadPageTranslations } from "@/i18n/server";
+
 import CodedError from "./coded-error";
 import type { ServerFormState } from "./server-action";
 
@@ -89,17 +91,20 @@ const formStateFromIssues = (
  * Converts errors thrown while handling a validated form into the same state
  * shape TanStack Form uses for server validation errors.
  */
-export const formStateFromError = (
+export const formStateFromError = async (
 	error: unknown,
 	values: unknown
-): ServerFormState => {
+): Promise<ServerFormState> => {
 	if (error instanceof CodedError) {
+		const locale = await extractLocaleFromRequest();
+		const { t } = await loadPageTranslations(locale, "coded-error");
+		const message = t(error.code);
 		const path = formatFieldPath(error.path ?? []);
 
 		return formStateFrom(
 			values,
-			path ? [] : [error.code],
-			path ? { [path]: [error.code] } : {}
+			path ? [] : [message],
+			path ? { [path]: [message] } : {}
 		);
 	}
 

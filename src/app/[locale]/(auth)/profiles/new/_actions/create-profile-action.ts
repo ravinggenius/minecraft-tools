@@ -53,7 +53,6 @@ const createProfileAction: ServerAction = async (_previousState, data) => {
 		);
 
 		verificationUrl.search = new URLSearchParams({
-			email: account.email,
 			token
 		}).toString();
 

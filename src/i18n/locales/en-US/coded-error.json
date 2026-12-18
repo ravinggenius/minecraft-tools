@@ -1,0 +1,8 @@
+{
+  "confirmation-mismatch": "The confirmation does not match.",
+  "credentials-invalid": "The email or password is incorrect, or the link is invalid or expired.",
+  "duplicate-entry": "That value is already in use.",
+  "invalid-search-query": "The search query is invalid.",
+  "too-many-attempts": "Too many attempts. Please wait and try again.",
+  "unknown": "Something went wrong. Please try again."
+}

@@ -1,8 +1,21 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod/v4";
 
 import CodedError, { ERROR_CODE } from "./coded-error";
 import { formStateFromError, validateFormData } from "./form-state";
+
+const messages = vi.hoisted(() => ({
+	"credentials-invalid":
+		"The email or password is incorrect, or the link is invalid or expired.",
+	"duplicate-entry": "That value is already in use."
+}));
+
+vi.mock("@/i18n/server", () => ({
+	extractLocaleFromRequest: vi.fn(async () => "en-US"),
+	loadPageTranslations: vi.fn(async () => ({
+		t: (key: string) => messages[key as keyof typeof messages] ?? key
+	}))
+}));
 
 const formData = (entries: Record<string, string>) => {
 	const data = new FormData();
@@ -87,7 +100,7 @@ describe("validateFormData", () => {
 });
 
 describe("formStateFromError", () => {
-	it("maps nested Zod issue paths to TanStack field names", () => {
+	it("maps nested Zod issue paths to TanStack field names", async () => {
 		const result = z
 			.object({
 				account: z.object({ email: z.string().min(1, "Invalid") }),
@@ -99,7 +112,9 @@ describe("formStateFromError", () => {
 
 		if (result.success) throw new Error("expected a Zod error");
 
-		const state = formStateFromError(result.error, { name: "platform" });
+		const state = await formStateFromError(result.error, {
+			name: "platform"
+		});
 
 		expect(state.errorMap.onServer).toEqual({
 			form: undefined,
@@ -110,7 +125,7 @@ describe("formStateFromError", () => {
 		});
 	});
 
-	it("keeps pathless Zod issues at the form level", () => {
+	it("keeps pathless Zod issues at the form level", async () => {
 		const result = z
 			.object({ name: z.string() })
 			.refine(() => false, "Not allowed")
@@ -118,7 +133,7 @@ describe("formStateFromError", () => {
 
 		if (result.success) throw new Error("expected a Zod error");
 
-		const state = formStateFromError(result.error, {});
+		const state = await formStateFromError(result.error, {});
 
 		expect(state.errorMap.onServer).toEqual({
 			form: "Not allowed",
@@ -126,7 +141,7 @@ describe("formStateFromError", () => {
 		});
 	});
 
-	it("combines multiple Zod issues for the same field", () => {
+	it("combines multiple Zod issues for the same field", async () => {
 		const result = z
 			.object({
 				name: z
@@ -138,14 +153,14 @@ describe("formStateFromError", () => {
 
 		if (result.success) throw new Error("expected a Zod error");
 
-		const state = formStateFromError(result.error, {});
+		const state = await formStateFromError(result.error, {});
 
 		expect(state.errorMap.onServer?.fields).toEqual({
 			name: ["Too short", "Not numeric"]
 		});
 	});
 
-	it("keeps multiple pathless Zod issues at the form level", () => {
+	it("keeps multiple pathless Zod issues at the form level", async () => {
 		const result = z
 			.object({ name: z.string() })
 			.refine(() => false, "Not allowed")
@@ -154,7 +169,7 @@ describe("formStateFromError", () => {
 
 		if (result.success) throw new Error("expected a Zod error");
 
-		const state = formStateFromError(result.error, {});
+		const state = await formStateFromError(result.error, {});
 
 		expect(state.errorMap.onServer?.form).toEqual([
 			"Not allowed",
@@ -162,46 +177,50 @@ describe("formStateFromError", () => {
 		]);
 	});
 
-	it("maps coded errors with a path to a field", () => {
+	it("maps translated coded errors with a path to a field", async () => {
 		const error = new CodedError(ERROR_CODE.DUPLICATE_ENTRY, {
 			path: ["platforms", 2, "name"]
 		});
 
-		expect(formStateFromError(error, { name: "platform" })).toEqual({
+		expect(await formStateFromError(error, { name: "platform" })).toEqual({
 			values: { name: "platform" },
 			errors: [],
 			errorMap: {
 				onServer: {
 					form: undefined,
-					fields: { "platforms[2].name": ["duplicate-entry"] }
+					fields: {
+						"platforms[2].name": ["That value is already in use."]
+					}
 				}
 			}
 		});
 	});
 
-	it("maps coded errors without a path to the form", () => {
+	it("maps translated coded errors without a path to the form", async () => {
 		const error = new CodedError(ERROR_CODE.CREDENTIALS_INVALID);
 
-		expect(formStateFromError(error, {})).toEqual({
+		expect(await formStateFromError(error, {})).toEqual({
 			values: {},
-			errors: ["credentials-invalid"],
+			errors: [
+				"The email or password is incorrect, or the link is invalid or expired."
+			],
 			errorMap: {
 				onServer: {
-					form: "credentials-invalid",
+					form: "The email or password is incorrect, or the link is invalid or expired.",
 					fields: {}
 				}
 			}
 		});
 	});
 
-	it("maps Zod errors to field errors", () => {
+	it("maps Zod errors to field errors", async () => {
 		const result = z
 			.object({ name: z.string().min(2, "too-short") })
 			.safeParse({ name: "" });
 
 		if (result.success) throw new Error("expected a Zod error");
 
-		expect(formStateFromError(result.error, { name: "" })).toEqual({
+		expect(await formStateFromError(result.error, { name: "" })).toEqual({
 			values: { name: "" },
 			errors: [],
 			errorMap: {
@@ -213,9 +232,9 @@ describe("formStateFromError", () => {
 		});
 	});
 
-	it("rethrows unknown errors", () => {
+	it("rethrows unknown errors", async () => {
 		const error = new Error("boom");
 
-		expect(() => formStateFromError(error, {})).toThrow(error);
+		await expect(formStateFromError(error, {})).rejects.toThrow(error);
 	});
 });

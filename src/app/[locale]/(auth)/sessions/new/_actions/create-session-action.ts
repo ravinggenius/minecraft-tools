@@ -4,6 +4,7 @@ import * as sessionModel from "@/domains/session/model";
 import { SESSION_CREDENTIALS } from "@/domains/session/schema";
 import { extractLocaleFromRequest } from "@/i18n/server";
 import { formStateFromError, validateFormData } from "@/library/form-state";
+import { getClientIp } from "@/library/request-ip";
 import type { ServerAction } from "@/library/server-action";
 import {
 	maybeProfileFromSession,
@@ -28,7 +29,9 @@ const createSessionAction: ServerAction = async (_previousState, data) => {
 	}
 
 	try {
-		const session = await sessionModel.create(result.data);
+		const session = await sessionModel.create(result.data, {
+			ip: await getClientIp()
+		});
 
 		await writeSessionCookie(session);
 	} catch (error: unknown) {

@@ -21,3 +21,7 @@ export const PASSWORD_RESET_RESET_ATTRS = PASSWORD_RESET.pick({
 export type PasswordResetResetAttrs = z.infer<
 	typeof PASSWORD_RESET_RESET_ATTRS
 >;
+
+export interface PasswordResetContext {
+	ip?: string | undefined;
+}

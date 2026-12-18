@@ -256,7 +256,8 @@ export const searchFlattened = async ({
 			identifier ASC,
 			variant ASC,
 			edition ASC,
-			first_production_released_on DESC
+			first_production_released_on DESC,
+			id ASC
 		LIMIT
 			${limit}
 		OFFSET

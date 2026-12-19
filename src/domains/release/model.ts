@@ -457,6 +457,18 @@ export const doImport = async (release: ImportRelease) =>
 						}))
 		);
 
+		await tx.query(sql.type(VOID)`
+			DELETE FROM platform_releases AS pr
+			USING platforms AS p
+			WHERE
+				pr.release_id = ${releaseId}
+				AND pr.platform_id = p.id
+				AND NOT (p.name = ANY(${sql.array(
+					platforms.map(({ name }) => name),
+					"citext"
+				)}))
+		`);
+
 		const platformReleases = await tx.any(
 			sql.type(
 				z.object({

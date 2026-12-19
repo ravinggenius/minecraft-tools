@@ -14,7 +14,7 @@ SELECT
 		),
 		ARRAY[]::public.edition[]
 	) AS editions,
-	min(release ->> 'production_released_on')::DATE AS first_production_released_on,
+	min((release ->> 'production_released_on')::DATE) AS first_production_released_on,
 	coalesce(
 		bool_or((release ->> 'is_available_for_tools')::BOOLEAN),
 		FALSE

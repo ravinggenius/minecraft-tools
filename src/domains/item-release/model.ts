@@ -256,7 +256,8 @@ export const searchFlattened = async ({
 			identifier ASC,
 			variant ASC,
 			edition ASC,
-			first_production_released_on DESC
+			first_production_released_on DESC,
+			id ASC
 		LIMIT
 			${limit}
 		OFFSET
@@ -465,129 +466,214 @@ export const searchNormalized = async ({
 	);
 };
 
-export const doImport = async (itemRelease: ImportItemRelease) =>
-	(await pool).any(
-		sql.type(VOID)`
-			WITH
-				the_release AS (
-					SELECT r.id
-					FROM releases AS r
-					INNER JOIN unnest(
-					${sql.array(
-						itemRelease.releases.map(({ edition }) => edition),
-						"edition"
-					)}::edition[],
-					${sql.array(
-						itemRelease.releases.map(({ version }) => version),
-						"text"
-					)}::text[]
-					) AS criteria(edition, version)
-					ON r.edition = criteria.edition
-					AND r.version = criteria.version
-				),
-				the_item_identity AS (
-					INSERT INTO item_identities
-						(identifier, variant)
-					VALUES
-						(
-							${itemRelease.identifier},
-							${itemRelease.variant ?? null}
-						)
-					ON CONFLICT (identifier, variant) DO UPDATE
-					SET
-						updated_at = DEFAULT
-					RETURNING
-						id
-				),
-				the_color AS (
-					INSERT INTO item_colors
-						(identifier)
-					SELECT source.identifier
-					FROM (VALUES (${itemRelease.color ?? null}::citext)) AS source(identifier)
-					WHERE source.identifier IS NOT NULL
-					ON CONFLICT (identifier) DO UPDATE
-					SET
-						updated_at = DEFAULT
-					RETURNING
-						id
-				),
-				the_rarity AS (
-					INSERT INTO item_rarities
-						(identifier)
-					SELECT source.identifier
-					FROM (VALUES (${itemRelease.rarity}::citext)) AS source(identifier)
-					WHERE source.identifier IS NOT NULL
-					ON CONFLICT (identifier) DO UPDATE
-					SET
-						updated_at = DEFAULT
-					RETURNING
-						id
-				),
-				the_stack_size AS (
-					INSERT INTO item_stack_sizes
-						(identifier)
-					SELECT source.identifier
-					FROM (VALUES (${itemRelease.stackSize}::integer)) AS source(identifier)
-					WHERE source.identifier IS NOT NULL
-					ON CONFLICT (identifier) DO UPDATE
-					SET
-						updated_at = DEFAULT
-					RETURNING
-						id
-				),
-				the_translation_key AS (
-					INSERT INTO item_translation_keys
-						(identifier)
-					SELECT source.identifier
-					FROM (VALUES (${itemRelease.translationKey ?? null}::citext)) AS source(identifier)
-					WHERE source.identifier IS NOT NULL
-					ON CONFLICT (identifier) DO UPDATE
-					SET
-						updated_at = DEFAULT
-					RETURNING
-						id
-				),
-				the_item AS (
-					INSERT INTO items
-						(
-							item_identity_id,
-							item_color_id,
-							item_rarity_id,
-							item_stack_size_id,
-							item_translation_key_id
-						)
-					VALUES
-						(
-							(SELECT id FROM the_item_identity),
-							(SELECT id FROM the_color),
-							(SELECT id FROM the_rarity),
-							(SELECT id FROM the_stack_size),
-							(SELECT id FROM the_translation_key)
-						)
-					ON CONFLICT (
-						item_identity_id,
-						item_color_id,
-						item_rarity_id,
-						item_stack_size_id,
-						item_translation_key_id
-					) DO UPDATE
-					SET
-						updated_at = DEFAULT
-					RETURNING
-						id
-				)
-			INSERT INTO item_releases
-				(release_id, item_id)
-			SELECT
-				r.id,
-				i.id
-			FROM the_release AS r
-			CROSS JOIN the_item AS i
-			ON CONFLICT (release_id, item_id) DO UPDATE
+export const doImport = async (itemReleases: Array<ImportItemRelease>) => {
+	if (itemReleases.length === 0) {
+		return;
+	}
+
+	const [{ identifier, variant }] = itemReleases;
+
+	if (
+		!itemReleases.every(
+			(itemRelease) =>
+				itemRelease.identifier === identifier &&
+				itemRelease.variant === variant
+		)
+	) {
+		throw new Error(
+			"All item releases in an import batch must share an identifier and variant."
+		);
+	}
+
+	await (
+		await pool
+	).transaction(async (tx) => {
+		const identityId = await tx.oneFirst(sql.type(
+			z.object({ id: z.uuid() })
+		)`
+			INSERT INTO item_identities
+				(identifier, variant)
+			VALUES
+				(${identifier}, ${variant ?? null})
+			ON CONFLICT (identifier, variant) DO UPDATE
 			SET
 				updated_at = DEFAULT
-		`
-	);
+			RETURNING
+				id
+		`);
+
+		const targetLinks = await itemReleases.reduce(
+			async (linksPromise, itemRelease) => {
+				const links = await linksPromise;
+
+				const itemLinks = await tx.any(sql.type(ITEM_RELEASE_ATTRS)`
+					WITH
+						the_release AS (
+							SELECT DISTINCT
+								r.id
+							FROM
+								releases AS r
+								INNER JOIN unnest(
+								${sql.array(
+									itemRelease.releases.map(
+										({ edition }) => edition
+									),
+									"edition"
+								)}::edition[],
+								${sql.array(
+									itemRelease.releases.map(
+										({ version }) => version
+									),
+									"text"
+								)}::text[]
+								) AS criteria(edition, version)
+									ON r.edition = criteria.edition
+									AND r.version = criteria.version
+						),
+						the_color AS (
+							INSERT INTO item_colors
+								(identifier)
+							SELECT source.identifier
+							FROM (VALUES (${itemRelease.color ?? null}::citext)) AS source(identifier)
+							WHERE source.identifier IS NOT NULL
+							ON CONFLICT (identifier) DO UPDATE
+							SET
+								updated_at = DEFAULT
+							RETURNING
+								id
+						),
+						the_rarity AS (
+							INSERT INTO item_rarities
+								(identifier)
+							SELECT source.identifier
+							FROM (VALUES (${itemRelease.rarity}::citext)) AS source(identifier)
+							WHERE source.identifier IS NOT NULL
+							ON CONFLICT (identifier) DO UPDATE
+							SET
+								updated_at = DEFAULT
+							RETURNING
+								id
+						),
+						the_stack_size AS (
+							INSERT INTO item_stack_sizes
+								(identifier)
+							SELECT source.identifier
+							FROM (VALUES (${itemRelease.stackSize}::integer)) AS source(identifier)
+							WHERE source.identifier IS NOT NULL
+							ON CONFLICT (identifier) DO UPDATE
+							SET
+								updated_at = DEFAULT
+							RETURNING
+								id
+						),
+						the_translation_key AS (
+							INSERT INTO item_translation_keys
+								(identifier)
+							SELECT source.identifier
+							FROM (VALUES (${itemRelease.translationKey ?? null}::citext)) AS source(identifier)
+							WHERE source.identifier IS NOT NULL
+							ON CONFLICT (identifier) DO UPDATE
+							SET
+								updated_at = DEFAULT
+							RETURNING
+								id
+						),
+						the_item AS (
+							INSERT INTO items
+								(
+									item_identity_id,
+									item_color_id,
+									item_rarity_id,
+									item_stack_size_id,
+									item_translation_key_id
+								)
+							VALUES
+								(
+									${identityId},
+									(SELECT id FROM the_color),
+									(SELECT id FROM the_rarity),
+									(SELECT id FROM the_stack_size),
+									(SELECT id FROM the_translation_key)
+								)
+							ON CONFLICT (
+								item_identity_id,
+								item_color_id,
+								item_rarity_id,
+								item_stack_size_id,
+								item_translation_key_id
+							) DO UPDATE
+							SET
+								updated_at = DEFAULT
+							RETURNING
+								id
+						),
+						the_item_releases AS (
+							INSERT INTO item_releases
+								(release_id, item_id)
+							SELECT
+								r.id,
+								i.id
+							FROM the_release AS r
+							CROSS JOIN the_item AS i
+							ON CONFLICT (release_id, item_id) DO UPDATE
+							SET
+								updated_at = DEFAULT
+							RETURNING
+								release_id,
+								item_id
+						)
+					SELECT
+						release_id,
+						item_id
+					FROM
+						the_item_releases
+				`);
+
+				return [...links, ...itemLinks];
+			},
+			Promise.resolve<Array<{ releaseId: string; itemId: string }>>([])
+		);
+
+		if (targetLinks.length > 0) {
+			const releaseIds = targetLinks.map(({ releaseId }) => releaseId);
+			const itemIds = targetLinks.map(({ itemId }) => itemId);
+
+			await tx.query(sql.type(VOID)`
+				DELETE FROM item_releases AS ir
+				USING items AS i
+				WHERE
+					ir.item_id = i.id
+					AND i.item_identity_id = ${identityId}
+					AND NOT EXISTS (
+						SELECT
+							TRUE
+						FROM
+							unnest(
+								${sql.array(releaseIds, "uuid")}::uuid[],
+								${sql.array(itemIds, "uuid")}::uuid[]
+							) AS target(release_id, item_id)
+						WHERE
+							target.release_id = ir.release_id
+							AND target.item_id = ir.item_id
+					)
+			`);
+
+			await tx.query(sql.type(VOID)`
+				DELETE FROM items AS i
+				WHERE
+					i.item_identity_id = ${identityId}
+					AND NOT EXISTS (
+						SELECT
+							TRUE
+						FROM
+							item_releases AS ir
+						WHERE
+							ir.item_id = i.id
+					)
+			`);
+		}
+	});
+};
 
 export const getNormalized = async (
 	itemIdentityId: NormalizedItemRelease["itemIdentityId"]

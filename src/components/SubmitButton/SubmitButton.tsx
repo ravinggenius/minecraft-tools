@@ -1,12 +1,9 @@
 "use client";
 
-import classNames from "classnames";
 import { ComponentProps } from "react";
 import { useFormStatus } from "react-dom";
 
 import Button from "@/components/Button/Button";
-
-import styles from "./SubmitButton.module.scss";
 
 export default function SubmitButton({
 	className,
@@ -18,12 +15,7 @@ export default function SubmitButton({
 	const { pending } = useFormStatus();
 
 	return (
-		<Button
-			{...{ variant }}
-			className={classNames(styles.button, className)}
-			disabled={pending}
-			type="submit"
-		>
+		<Button {...{ className, variant }} disabled={pending} type="submit">
 			{label}
 		</Button>
 	);

@@ -1,0 +1,32 @@
+.form {
+	align-items: end;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2rem;
+}
+
+.expand,
+.view {
+	margin-block: 0;
+}
+
+.query {
+	flex-basis: 100%;
+	flex-grow: 1;
+	flex-shrink: 1;
+	margin-block: 0;
+}
+
+.view {
+	flex-basis: auto;
+	flex-grow: 0;
+	flex-shrink: 1;
+}
+
+.expand,
+.reset,
+.submit {
+	flex-basis: auto;
+	flex-grow: 0;
+	flex-shrink: 0;
+}

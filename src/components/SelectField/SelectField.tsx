@@ -1,10 +1,7 @@
-import classNames from "classnames";
 import { ComponentProps } from "react";
 
 import Field, { FieldMeta } from "@/components/Field/Field";
 import ObjectSelect, { Option } from "@/components/ObjectSelect/ObjectSelect";
-
-import styles from "./SelectField.module.scss";
 
 export default function SelectField<TOption extends Option>({
 	children,
@@ -53,6 +50,7 @@ export default function SelectField<TOption extends Option>({
 	return (
 		<Field
 			{...{
+				className,
 				description,
 				examples,
 				feedback,
@@ -62,7 +60,6 @@ export default function SelectField<TOption extends Option>({
 				name,
 				required
 			}}
-			className={classNames(styles.field, className)}
 			debugValue={
 				debug
 					? {

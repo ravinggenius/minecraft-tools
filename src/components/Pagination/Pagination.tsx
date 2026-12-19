@@ -89,13 +89,22 @@ export async function Pagination<
 			)}
 
 			<ol className={styles.list}>
-				<Join glue={<span className={styles.glue}>{t("glue")}</span>}>
+				<Join
+					glue={
+						<li aria-hidden="true">
+							<span className={styles.glue}>{t("glue")}</span>
+						</li>
+					}
+				>
 					{pageNumbersToDisplay.map((pageNumbers) => (
 						<Fragment key={pageNumbers.join("-")}>
 							{pageNumbers.map((pageNumber) => (
 								<li key={pageNumber}>
 									{pageNumber === currentPageNumber ? (
-										<span className={styles.current}>
+										<span
+											aria-current="page"
+											className={styles.current}
+										>
 											{t("page-number", { pageNumber })}
 										</span>
 									) : (
@@ -113,19 +122,22 @@ export async function Pagination<
 				</Join>
 			</ol>
 
-			<p
-				aria-label={t("summary.reader", {
-					countStart: offset + 1,
-					countEnd: offset + count,
-					totalMatchingCount: Number(totalMatchingCount)
-				})}
-				className={styles.summary}
-			>
-				{t("summary.display", {
-					countStart: offset + 1,
-					countEnd: offset + count,
-					totalMatchingCount: Number(totalMatchingCount)
-				})}
+			<p className={styles.summary}>
+				<span className={styles["visually-hidden"]}>
+					{t("summary.reader", {
+						countStart: offset + 1,
+						countEnd: offset + count,
+						totalMatchingCount: Number(totalMatchingCount)
+					})}
+				</span>
+
+				<span aria-hidden="true">
+					{t("summary.display", {
+						countStart: offset + 1,
+						countEnd: offset + count,
+						totalMatchingCount: Number(totalMatchingCount)
+					})}
+				</span>
 			</p>
 		</nav>
 	);

@@ -48,11 +48,18 @@ function ValueDisplay({ value }: { value: KeyValuePair["value"] }) {
 
 export default function StatsCard<HREF>({
 	className,
+	headingLevel = 2,
 	pairs,
 	...cardProps
 }: Pick<
 	ComponentProps<typeof Card<HREF>>,
-	"edition" | "href" | "isExternal" | "locale" | "title" | "variant"
+	| "edition"
+	| "headingLevel"
+	| "href"
+	| "isExternal"
+	| "locale"
+	| "title"
+	| "variant"
 > & {
 	className?: string;
 	pairs: Array<KeyValuePair | null | undefined>;
@@ -61,6 +68,7 @@ export default function StatsCard<HREF>({
 		<Card<HREF>
 			{...cardProps}
 			className={classNames(styles.root, className)}
+			{...{ headingLevel }}
 		>
 			{pairs.length ? (
 				<dl className={styles.list}>

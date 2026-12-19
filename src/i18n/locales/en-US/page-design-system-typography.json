@@ -5,6 +5,8 @@
 
   "content": {
     "copy-cta": "copy",
+    "copy-success": "Copied!",
+    "copy-failure": "Copy failed.",
     "examples": {
       "primary-title": {
         "description": "The site name, set in the mono typeface."

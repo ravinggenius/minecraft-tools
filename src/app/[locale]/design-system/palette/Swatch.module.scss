@@ -15,5 +15,11 @@
 .caption {
 	@include typography.technical();
 
+	display: flex;
+	flex-direction: column;
 	text-align: end;
+}
+
+.status {
+	@include typography.fine();
 }

@@ -12,13 +12,20 @@ import styles from "./Table.module.scss";
 export default function Table({
 	children,
 	className,
+	label,
 	...rest
 }: {
 	children: ReactNode;
 	className?: string;
+	label?: string;
 } & TableHTMLAttributes<HTMLTableElement>) {
 	return (
-		<div className={styles.wrapper}>
+		<div
+			aria-label={label}
+			className={styles.wrapper}
+			role={label ? "region" : undefined}
+			tabIndex={0}
+		>
 			<table {...rest} className={classNames(styles.table, className)}>
 				{children}
 			</table>

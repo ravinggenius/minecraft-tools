@@ -57,13 +57,13 @@ export default async function Page({
 			<BreadcrumbTrailPortal {...{ crumbs }} />
 
 			<section>
-				<Table>
+				<Table label={t("table.region-label")}>
 					<Caption>{t("table.caption")}</Caption>
 
 					<THead>
 						<TR>
-							<TH>{t("table.headers.scientific")}</TH>
-							<TH>{t("table.headers.common")}</TH>
+							<TH scope="col">{t("table.headers.scientific")}</TH>
+							<TH scope="col">{t("table.headers.common")}</TH>
 						</TR>
 					</THead>
 

@@ -86,7 +86,7 @@ export default async function Page({
 							"borderRadius": `var(--radius-${radiusStyle})`
 						}}
 					>
-						<pre>{`--border-${radiusStyle}`}</pre>
+						<pre>{`--radius-${radiusStyle}`}</pre>
 					</div>
 				</section>
 			))}

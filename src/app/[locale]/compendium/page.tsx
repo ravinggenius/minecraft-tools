@@ -53,7 +53,7 @@ export default async function Page({
 			<BreadcrumbTrailPortal {...{ crumbs }} />
 
 			<TableOfContents
-				{...{ entries }}
+				{...{ entries, locale }}
 				className={styles["table-of-contents"]}
 				description={t("description")}
 			/>

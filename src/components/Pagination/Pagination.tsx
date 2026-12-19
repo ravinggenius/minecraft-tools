@@ -60,7 +60,10 @@ export async function Pagination<
 	);
 
 	return totalMatchingCount === BigInt(0) ? null : (
-		<nav className={classNames(styles.root, className)}>
+		<nav
+			aria-label={t("label")}
+			className={classNames(styles.root, className)}
+		>
 			{currentPageNumber > firstPageNumber ? (
 				<Anchor
 					className={styles.previous}

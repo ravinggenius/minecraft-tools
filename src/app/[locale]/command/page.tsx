@@ -82,7 +82,7 @@ export default async function Page({ params }: PageProps<"/[locale]/command">) {
 			<BreadcrumbTrailPortal {...{ crumbs }} />
 
 			<TableOfContents
-				{...{ entries }}
+				{...{ entries, locale }}
 				className={styles["table-of-contents"]}
 				description={t("description")}
 			/>

@@ -1,6 +1,9 @@
+"use client";
+
 import classNames from "classnames";
 
 import Anchor from "@/components/Anchor/Anchor";
+import { useTranslation } from "@/i18n/client";
 import type { Crumb, NestedCrumb } from "@/library/breadcrumbs";
 
 import styles from "./BreadcrumbTrail.module.scss";
@@ -34,7 +37,10 @@ function BreadcrumbSegment({
 						{label}
 					</Anchor>
 				) : (
-					<span className={styles["leaf-label-terminal"]}>
+					<span
+						aria-current="page"
+						className={styles["leaf-label-terminal"]}
+					>
 						{label}
 					</span>
 				)}
@@ -52,6 +58,8 @@ export default function BreadcrumbTrail({
 	className?: string;
 	crumbs: Array<Crumb>;
 }) {
+	const { t } = useTranslation("component-breadcrumb-trail");
+
 	if (crumbs.length < 1) {
 		return null;
 	}
@@ -62,7 +70,10 @@ export default function BreadcrumbTrail({
 	}));
 
 	return (
-		<nav className={classNames(styles["breadcrumb-trail"], className)}>
+		<nav
+			aria-label={t("label")}
+			className={classNames(styles["breadcrumb-trail"], className)}
+		>
 			<BreadcrumbSegment {...nestedCrumbs} isRoot />
 		</nav>
 	);

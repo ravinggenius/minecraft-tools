@@ -60,7 +60,7 @@ export default async function Page({
 					}}
 					description={t("field.description")}
 					label={t("field.label")}
-					id={"some-unique-id"}
+					id="field-example"
 					required
 				>
 					<pre>{t("field.input-here")}</pre>
@@ -93,7 +93,7 @@ export default async function Page({
 						}
 					]}
 					label={t("text-field.label")}
-					id={"some-unique-id"}
+					id="text-field-example"
 					name="color"
 					meta={{
 						isDefaultValue: true,
@@ -104,6 +104,7 @@ export default async function Page({
 						isValid: true
 					}}
 					placeholder={t("text-field.placeholder")}
+					readOnly
 					value=""
 				/>
 			</Card>

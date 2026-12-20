@@ -52,7 +52,11 @@ export default async function SiteDeck({
 					type="button"
 					variant="inline"
 				>
-					<Icon className={styles["toggle-icon"]} code="box" />
+					<Icon
+						aria-hidden
+						className={styles["toggle-icon"]}
+						code="box"
+					/>
 				</Button>
 			</div>
 
@@ -76,6 +80,7 @@ export default async function SiteDeck({
 						variant="inline"
 					>
 						<Icon
+							aria-hidden
 							className={styles["menu-close-icon"]}
 							code="cross"
 						/>

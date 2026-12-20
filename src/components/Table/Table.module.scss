@@ -42,4 +42,9 @@
 
 .wrapper {
 	overflow-x: auto;
+
+	&:focus-visible {
+		outline: 3px solid var(--color-blue-600);
+		outline-offset: 2px;
+	}
 }

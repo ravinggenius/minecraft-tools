@@ -1,15 +1,22 @@
+import { SVGProps } from "react";
+
 export default function Icon({
 	className,
 	code,
 	...props
 }: {
-	["aria-label"]?: string;
 	className: string;
 	code: "box" | "cross";
-}) {
+} & Omit<SVGProps<SVGSVGElement>, "className">) {
+	const isLabelled =
+		Boolean(props["aria-label"]) &&
+		props["aria-hidden"] !== true &&
+		props["aria-hidden"] !== "true";
+
 	return (
 		<svg
 			{...props}
+			role={props.role ?? (isLabelled ? "img" : undefined)}
 			{...{ className }}
 			xmlns="http://www.w3.org/2000/svg"
 			width="24"

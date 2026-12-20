@@ -29,6 +29,7 @@ export default function ItemIdentityDetails({
 
 			<StatsCard
 				{...{ locale }}
+				headingLevel={3}
 				pairs={pairs}
 				title={t("breadcrumb.short-name", {
 					...item,

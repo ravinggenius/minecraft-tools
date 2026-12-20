@@ -1,3 +1,5 @@
+@use "@/design-system/_/_visually-hidden.module.scss" as visually-hidden;
+
 .previous {
 	display: inline-block;
 	grid-area: previous;
@@ -43,4 +45,8 @@
 		"list     list    list";
 	grid-template-columns: repeat(3, 1fr);
 	justify-content: center;
+}
+
+.visually-hidden {
+	@include visually-hidden.visually-hidden();
 }

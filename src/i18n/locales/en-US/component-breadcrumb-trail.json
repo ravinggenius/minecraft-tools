@@ -1,4 +1,6 @@
 {
+  "label": "Breadcrumb",
+
   "segment-labels": {
     "__DEFAULT__": "Not Found",
     "about": "About",

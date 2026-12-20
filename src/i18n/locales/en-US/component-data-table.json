@@ -1,3 +1,4 @@
 {
-  "records-count": "{{count}} records returned"
+  "records-count": "{{count}} records returned",
+  "scroll-region": "Scrollable data table"
 }

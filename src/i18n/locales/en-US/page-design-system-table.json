@@ -11,6 +11,7 @@
         "common": "Common Name"
       },
       "footer": "some animals listed",
+      "region-label": "Scrollable table",
       "body": {
         "bowfin": {
           "scientific": "Amia calva",

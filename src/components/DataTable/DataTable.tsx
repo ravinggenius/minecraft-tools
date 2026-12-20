@@ -55,14 +55,19 @@ export default async function DataTable<TRecord extends Identity>({
 	const { t } = await loadPageTranslations(locale, "component-data-table");
 
 	return (
-		<Table className={classNames(styles.root, className)}>
+		<Table
+			className={classNames(styles.root, className)}
+			label={t("scroll-region")}
+		>
 			<Caption>{caption}</Caption>
 
 			<THead>
 				<TR>
 					{Children.map(fields, (field) =>
 						field ? (
-							<TH key={field.key}>{field.props.label}</TH>
+							<TH key={field.key} scope="col">
+								{field.props.label}
+							</TH>
 						) : null
 					)}
 				</TR>
@@ -84,17 +89,19 @@ export default async function DataTable<TRecord extends Identity>({
 								return null;
 							}
 
-							const Cell = field.props.header ? TH : TD;
+							const content = field.props.children
+								? field.props.children(record)
+								: path(
+										// @ts-expect-error
+										field.props.fieldPath
+									)(record);
 
-							return (
-								<Cell key={field.props.fieldPath}>
-									{field.props.children
-										? field.props.children(record)
-										: path(
-												// @ts-expect-error
-												field.props.fieldPath
-											)(record)}
-								</Cell>
+							return field.props.header ? (
+								<TH key={field.props.fieldPath} scope="row">
+									{content}
+								</TH>
+							) : (
+								<TD key={field.props.fieldPath}>{content}</TD>
 							);
 						})}
 					</TR>

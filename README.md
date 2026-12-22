@@ -56,7 +56,7 @@ Install dependencies:
 npm install
 ```
 
-While that's running, copy `.env` to `.env.local`. Fill in or adjust any values in `.env.local` as needed.
+While that's running, copy `.env` to `.env.local`. The tracked `.env` includes an explicitly dummy `CRON_SECRET` for local development only; never use it in production. Config validation rejects values shorter than 16 characters. Set a unique secret in the deployment environment, generated with `openssl rand -hex 32`; do not commit production secrets. If you want a distinct local value, set it in `.env.local`.
 
 ```shell
 cp .env .env.local

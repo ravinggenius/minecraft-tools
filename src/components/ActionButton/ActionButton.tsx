@@ -1,11 +1,8 @@
 "use client";
 
-import classNames from "classnames";
 import { ComponentProps } from "react";
 
 import Form from "../Form/Form";
-
-import styles from "./ActionButton.module.scss";
 
 export default function ActionButton({
 	action,
@@ -18,8 +15,7 @@ export default function ActionButton({
 }) {
 	return (
 		<Form
-			{...{ action }}
-			className={classNames(styles.form, className)}
+			{...{ action, className }}
 			submitLabel={label}
 			submitVariant={variant}
 		/>

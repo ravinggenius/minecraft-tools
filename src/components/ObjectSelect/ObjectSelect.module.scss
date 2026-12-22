@@ -1,0 +1,15 @@
+.select {
+	--border-width: 1px;
+
+	background-color: var(--color-special-snow);
+	border: solid var(--border-width) var(--color-neutral-600);
+	border-radius: var(--radius-none);
+	inline-size: 100%;
+	padding: calc(1rem - var(--border-width));
+}
+
+.select:focus {
+	--border-width: 2px;
+
+	border-color: var(--color-special-coal);
+}

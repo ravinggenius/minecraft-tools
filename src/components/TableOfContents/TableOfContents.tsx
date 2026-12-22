@@ -32,7 +32,7 @@ export default async function TableOfContents({
 			{entries.length ? (
 				<ol className={styles.list}>
 					{entries.map(({ href, text }) => (
-						<li className={styles.item} key={href.toString()}>
+						<li key={href.toString()}>
 							<Anchor {...{ href }} variant="inline">
 								{text}
 							</Anchor>

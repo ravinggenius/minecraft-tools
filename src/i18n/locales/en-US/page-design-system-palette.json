@@ -5,6 +5,8 @@
 
   "content": {
     "base": "Base",
+    "copy-success": "Copied!",
+    "copy-failure": "Copy failed.",
     "neutral": {
       "title": "neutral",
       "description": "background, foreground, border, shadow et cetera"

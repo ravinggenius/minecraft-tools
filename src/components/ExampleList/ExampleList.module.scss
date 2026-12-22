@@ -1,0 +1,22 @@
+@use "@/design-system/_/_typography.module.scss" as typography;
+
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	margin-block: 2rem 0;
+}
+
+.wrapper {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 1rem;
+}
+
+.sample {
+	@include typography.technical();
+}
+
+.description {
+	@include typography.secondary-body();
+}

@@ -1,0 +1,10 @@
+.checkbox-field {
+	--checkbox-size: 4rem;
+}
+
+.input {
+	accent-color: var(--color-blue-600);
+	block-size: var(--checkbox-size);
+	cursor: pointer;
+	inline-size: var(--checkbox-size);
+}

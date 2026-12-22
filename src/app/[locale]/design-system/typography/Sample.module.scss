@@ -1,0 +1,14 @@
+@use "@/design-system/_/_typography.module.scss" as typography;
+
+.example {
+	@include typography.technical();
+
+	align-items: center;
+	display: flex;
+	gap: 2rem;
+	margin-inline-start: 3rem;
+}
+
+.status {
+	@include typography.fine();
+}

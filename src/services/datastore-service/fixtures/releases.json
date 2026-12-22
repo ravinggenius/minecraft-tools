@@ -1,11 +1,35 @@
 [
   {
     "edition": "bedrock",
+    "version": "26.71",
+    "cycleName": "Fourth Drop 2026",
+    "changelog": "https://feedback.minecraft.net/hc/en-us/articles/51139845580557-Minecraft-Bedrock-Edition-26-71-Hotfix-Changelog",
+    "platformsCondensed": {
+      "2026-12-15": [
+        "ChromeOS",
+        "Android",
+        "iOS",
+        "iPadOS",
+        "Fire",
+        "Windows",
+        "Xbox One",
+        "Xbox Series S",
+        "Xbox Series X",
+        "PlayStation 4",
+        "PlayStation 5"
+      ],
+      "2026-12-16": ["Nintendo Switch"],
+      "2026-12-18": ["Nintendo Switch 2"]
+    }
+  },
+  {
+    "edition": "bedrock",
     "version": "26.70",
     "cycleName": "Fourth Drop 2026",
+    "changelog": "https://feedback.minecraft.net/hc/en-us/articles/50315932701837-Minecraft-Bedrock-Edition-26-70-Changelog",
     "developmentReleasedOn": "2026-10-13",
     "platformsCondensed": {
-      "upcoming": [
+      "2026-12-08": [
         "ChromeOS",
         "Android",
         "iOS",
@@ -4344,11 +4368,22 @@
   },
   {
     "edition": "java",
+    "version": "26.4.1",
+    "cycleName": "Fourth Drop 2026",
+    "changelog": "https://www.minecraft.net/en-us/article/minecraft-java-edition-26-4-1",
+    "developmentReleasedOn": "2026-12-10",
+    "platformsCondensed": {
+      "2026-12-17": ["Linux", "macOS", "Windows"]
+    }
+  },
+  {
+    "edition": "java",
     "version": "26.4",
     "cycleName": "Fourth Drop 2026",
+    "changelog": "https://feedback.minecraft.net/hc/en-us/articles/51002078163085-Minecraft-Java-Edition-26-4",
     "developmentReleasedOn": "2026-09-22",
     "platformsCondensed": {
-      "upcoming": ["Linux", "macOS", "Windows"]
+      "2026-12-08": ["Linux", "macOS", "Windows"]
     }
   },
   {

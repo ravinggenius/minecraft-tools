@@ -27821,7 +27821,7 @@
   {
     "identifier": "minecraft:ice_ball",
     "rarity": "common",
-    "stackSize": 64,
+    "stackSize": 16,
     "translationKey": {
       "bedrock": "item.ice_ball.name",
       "java": "item.minecraft.ice_ball"
@@ -27895,7 +27895,7 @@
     "identifier": "minecraft:potion",
     "variant": "freezing",
     "rarity": "common",
-    "stackSize": 64,
+    "stackSize": 1,
     "translationKey": {
       "bedrock": "potion.freezing.name",
       "java": "item.minecraft.potion.effect.freezing"
@@ -27908,7 +27908,7 @@
     "identifier": "minecraft:splash_potion",
     "variant": "freezing",
     "rarity": "common",
-    "stackSize": 64,
+    "stackSize": 1,
     "translationKey": {
       "bedrock": "potion.freezing.splash.name",
       "java": "item.minecraft.splash_potion.effect.freezing"
@@ -27921,7 +27921,7 @@
     "identifier": "minecraft:lingering_potion",
     "variant": "freezing",
     "rarity": "common",
-    "stackSize": 64,
+    "stackSize": 1,
     "translationKey": {
       "bedrock": "potion.freezing.linger.name",
       "java": "item.minecraft.lingering_potion.effect.freezing"
@@ -28737,5 +28737,185 @@
     "tags": { "java": ["minecraft:clonable_maps"] },
     "forms": { "java": "item" },
     "firstProductionReleased": { "java": "26.3" }
+  },
+  {
+    "identifier": "minecraft:calcite_pillar",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.calcite_pillar.name",
+      "java": "block.minecraft.calcite_pillar"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:calcite_slab",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.calcite_slab.name",
+      "java": "block.minecraft.calcite_slab"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:calcite_stairs",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.calcite_stairs.name",
+      "java": "block.minecraft.calcite_stairs"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:calcite_wall",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.calcite_wall.name",
+      "java": "block.minecraft.calcite_wall"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:chiseled_soulshale",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.chiseled_soulshale.name",
+      "java": "block.minecraft.chiseled_soulshale"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:music_disc_flurry",
+    "rarity": "uncommon",
+    "stackSize": 1,
+    "translationKey": {
+      "bedrock": null,
+      "java": "item.minecraft.music_disc_flurry"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:polished_calcite",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.polished_calcite.name",
+      "java": "block.minecraft.polished_calcite"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:polished_calcite_brick_slab",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.polished_calcite_brick_slab.name",
+      "java": "block.minecraft.polished_calcite_brick_slab"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:polished_calcite_brick_stairs",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.polished_calcite_brick_stairs.name",
+      "java": "block.minecraft.polished_calcite_brick_stairs"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:polished_calcite_brick_wall",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.polished_calcite_brick_wall.name",
+      "java": "block.minecraft.polished_calcite_brick_wall"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:polished_calcite_bricks",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.polished_calcite_bricks.name",
+      "java": "block.minecraft.polished_calcite_bricks"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:polished_calcite_slab",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.polished_calcite_slab.name",
+      "java": "block.minecraft.polished_calcite_slab"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:polished_calcite_stairs",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.polished_calcite_stairs.name",
+      "java": "block.minecraft.polished_calcite_stairs"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:polished_calcite_wall",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.polished_calcite_wall.name",
+      "java": "block.minecraft.polished_calcite_wall"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:snow_brick_slab",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.snow_brick_slab.name",
+      "java": "block.minecraft.snow_brick_slab"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:snow_brick_stairs",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.snow_brick_stairs.name",
+      "java": "block.minecraft.snow_brick_stairs"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:snow_brick_wall",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.snow_brick_wall.name",
+      "java": "block.minecraft.snow_brick_wall"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
+  },
+  {
+    "identifier": "minecraft:snow_bricks",
+    "rarity": "common",
+    "stackSize": 64,
+    "translationKey": {
+      "bedrock": "tile.snow_bricks.name",
+      "java": "block.minecraft.snow_bricks"
+    },
+    "firstProductionReleased": { "bedrock": "26.70", "java": "26.4" }
   }
 ]
